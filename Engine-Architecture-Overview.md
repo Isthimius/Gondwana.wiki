@@ -1,6 +1,4 @@
-This page explains how Gondwana thinks.
-
-If you understand this page, the codebase stops feeling large.
+This page explains how Gondwana thinks. If you understand this page, the codebase stops feeling large.
 
 ---
 
@@ -11,8 +9,8 @@ Gondwana is composed of a small number of explicit systems:
 - Engine
 - Scene / SceneLayer
 - View / Camera / Viewport
+- Backbuffers / Refresh Queues
 - Rendering pipeline
-- Backbufers / RefreshQueues
 - Direct Drawing
 - Input
 - Audio / Video
@@ -22,10 +20,9 @@ Each system has a narrow responsibility and minimal overlap.
 
 ---
 
-## Engine
+## ⚙️ Engine
 
 The Engine owns:
-
 - The main loop
 - Timing and tick coordination
 - Dispatcher contexts
@@ -38,7 +35,7 @@ Think of the Engine as the conductor, not the orchestra.
 
 ---
 
-## Scenes and SceneLayers
+## 🧱 Scenes and SceneLayers
 
 A Scene represents a world.
 
@@ -55,7 +52,7 @@ There is no required ECS, inheritance hierarchy, or asset system.
 
 ---
 
-## Views, Cameras, and Viewports
+## 👁️ Views, Cameras, and Viewports
 
 A View answers the question:
 
@@ -69,7 +66,19 @@ Multiple views are first-class and expected. Split screen, picture-in-picture, m
 
 ---
 
-## Rendering Pipeline
+## ☁️ Backbuffers and Refresh Queues
+
+Gondwana uses dirty-region rendering to maintain predictable performance.
+
+- World-space refresh queues track what changed
+- Screen-space dirty rectangles track what must be redrawn
+- Full redraws are explicit and intentional
+
+This approach scales to large worlds without relying on brute-force redraws.
+
+---
+
+## 🔀 Rendering Pipeline
 
 Rendering is explicit and multi-pass.
 
@@ -87,19 +96,7 @@ If something redraws, there is always a reason.
 
 ---
 
-## Backbuffers and Refresh Queues
-
-Gondwana uses dirty-region rendering to maintain predictable performance.
-
-- World-space refresh queues track what changed
-- Screen-space dirty rectangles track what must be redrawn
-- Full redraws are explicit and intentional
-
-This approach scales to large worlds without relying on brute-force redraws.
-
----
-
-## DirectDrawing
+## ✏️ DirectDrawing
 
 DirectDrawing exists for cases that may or may not belong to a SceneLayer:
 
@@ -113,20 +110,45 @@ If DirectDrawing becomes your default tool, it is usually a sign that a layer ab
 
 ---
 
-## Serialization and State
+## 🎮 Input
+
+The Input system is responsible for collecting, normalizing, and exposing user input in a predictable and platform-agnostic way.
+
+Key characteristics:
+- Poll-based, not event-driven
+- Explicit update timing within the engine loop
+- Supports multiple input sources (keyboard, mouse, gamepad, touch)
+- Designed to be deterministic and testable
+
+Input is gathered early in the tick and made available to gameplay systems for the remainder of the frame. The engine does not attempt to infer intent or provide “action mapping magic” by default. Higher-level abstractions are expected to be built on top, not baked in.
+
+---
+
+## 🔊 Audio / Video
+
+The Audio / Video systems provide non-blocking playback of time-based media without entangling them in the render loop.
+
+Design intent:
+- Asynchronous, fire-and-forget playback
+- No implicit coupling to frame rate
+- Multiple concurrent sounds and overlapping instances
+- Explicit lifecycle and completion signaling
+
+Audio is treated as a first-class runtime system, not a side effect of rendering. Video playback (where supported) is layered similarly: started, updated, and completed independently of draw timing.
+
+The engine avoids:
+- Frame-tied audio updates
+- Hidden threading behavior
+- “Magic” auto-cleanup rules
+
+Media playback is explicit, observable, and predictable—especially under load.
+
+---
+
+## 💾 Serialization and State
 
 The engine favors explicit serialization and stable engine state snapshots.
 
 This design supports save/load, replay, tooling, and future editor integration without forcing those concerns into the runtime loop.
-
----
-
-## Design Intent
-
-Gondwana assumes:
-
-- You want to understand the engine
-- You prefer predictability over convenience
-- You value explicit control over hidden automation
 
 
