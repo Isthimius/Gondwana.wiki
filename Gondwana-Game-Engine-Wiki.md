@@ -18,7 +18,7 @@ If you prefer to understand exactly how your game is drawn, updated, and timed, 
 ### Gondwana is not
 - A drag-and-drop game maker (yet)
 - An editor-first workflow (yet)
-- A “magic happens here” engine
+- A “magic happens here” engine (never will be)
 
 ---
 
