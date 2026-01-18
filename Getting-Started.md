@@ -1,5 +1,3 @@
-# Getting Started
-
 This page gets you from zero to a running Gondwana project with minimal ceremony.
 
 ---
