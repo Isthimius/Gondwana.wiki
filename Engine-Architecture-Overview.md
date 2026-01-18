@@ -9,12 +9,11 @@ If you understand this page, the codebase stops feeling large.
 Gondwana is composed of a small number of explicit systems:
 
 - Engine
-- Scene
-- SceneLayer
-- View
-- Camera
-- Viewport
+- Scene / SceneLayer
+- View / Camera / Viewport
 - Rendering pipeline
+- Input
+- Audio / Video
 
 Each system has a narrow responsibility and minimal overlap.
 
