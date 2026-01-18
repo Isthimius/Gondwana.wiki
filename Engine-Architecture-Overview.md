@@ -12,8 +12,11 @@ Gondwana is composed of a small number of explicit systems:
 - Scene / SceneLayer
 - View / Camera / Viewport
 - Rendering pipeline
+- Backbufers / RefreshQueues
+- Direct Drawing
 - Input
 - Audio / Video
+- State serialization
 
 Each system has a narrow responsibility and minimal overlap.
 
@@ -27,6 +30,7 @@ The Engine owns:
 - Timing and tick coordination
 - Dispatcher contexts
 - Global orchestration
+- Synchronous and asynchronous logging
 
 It does not own game rules, scene content, or rendering decisions.
 
@@ -97,11 +101,11 @@ This approach scales to large worlds without relying on brute-force redraws.
 
 ## DirectDrawing
 
-DirectDrawing exists for cases that do not belong to a SceneLayer:
+DirectDrawing exists for cases that may or may not belong to a SceneLayer:
 
-- UI-like overlays
-- Debug visuals
+- UI overlays
 - Transient effects
+- Debug visuals
 
 DirectDrawing is powerful and sharp. It bypasses some of the engine’s safety rails.
 
@@ -125,5 +129,4 @@ Gondwana assumes:
 - You prefer predictability over convenience
 - You value explicit control over hidden automation
 
-It trades approachability for long-term sanity.
 
