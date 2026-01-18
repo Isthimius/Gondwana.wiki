@@ -2,25 +2,25 @@ This page explains how Gondwana thinks. If you understand this page, the codebas
 
 ---
 
-## High-Level Architecture
+### High-Level Architecture
 
 Gondwana is composed of a small number of explicit systems:
 
-- Engine
-- Scene / SceneLayer
-- View / Camera / Viewport
-- Backbuffers / Refresh Queues
-- Rendering pipeline
-- Direct Drawing
-- Input
-- Audio / Video
-- State serialization
+- [Engine](#Engine)
+- [Scene / SceneLayer](#Scenes-and-SceneLayers)
+- [View / Camera / Viewport](#views-cameras-and-viewports)
+- [Backbuffers / Refresh Queues](#Backbuffers-and-Refresh-Queues)
+- [Rendering pipeline](#Rendering-pipeline)
+- [DirectDrawing](#directdrawing)
+- [Input](#input)
+- [Audio / Video](#audio--video)
+- [State serialization](#serialization-and-state)
 
 Each system has a narrow responsibility and minimal overlap.
 
 ---
 
-## ⚙️ Engine
+## Engine
 
 The Engine owns:
 - The main loop
@@ -35,7 +35,7 @@ Think of the Engine as the conductor, not the orchestra.
 
 ---
 
-## 🧱 Scenes and SceneLayers
+## Scenes and SceneLayers
 
 A Scene represents a world.
 
@@ -52,7 +52,7 @@ There is no required ECS, inheritance hierarchy, or asset system.
 
 ---
 
-## 👁️ Views, Cameras, and Viewports
+## Views, Cameras, and Viewports
 
 A View answers the question:
 
@@ -66,7 +66,7 @@ Multiple views are first-class and expected. Split screen, picture-in-picture, m
 
 ---
 
-## ☁️ Backbuffers and Refresh Queues
+## Backbuffers and Refresh Queues
 
 Gondwana uses dirty-region rendering to maintain predictable performance.
 
@@ -78,7 +78,7 @@ This approach scales to large worlds without relying on brute-force redraws.
 
 ---
 
-## 🔀 Rendering Pipeline
+## Rendering Pipeline
 
 Rendering is explicit and multi-pass.
 
@@ -96,7 +96,7 @@ If something redraws, there is always a reason.
 
 ---
 
-## ✏️ DirectDrawing
+## DirectDrawing
 
 DirectDrawing exists for cases that may or may not belong to a SceneLayer:
 
@@ -104,13 +104,11 @@ DirectDrawing exists for cases that may or may not belong to a SceneLayer:
 - Transient effects
 - Debug visuals
 
-DirectDrawing is powerful and sharp. It bypasses some of the engine’s safety rails.
-
-If DirectDrawing becomes your default tool, it is usually a sign that a layer abstraction is missing.
+DirectDrawing bypasses some of the engine’s safety rails.
 
 ---
 
-## 🎮 Input
+## Input
 
 The Input system is responsible for collecting, normalizing, and exposing user input in a predictable and platform-agnostic way.
 
@@ -124,7 +122,7 @@ Input is gathered early in the tick and made available to gameplay systems for t
 
 ---
 
-## 🔊 Audio / Video
+## Audio / Video
 
 The Audio / Video systems provide non-blocking playback of time-based media without entangling them in the render loop.
 
@@ -141,11 +139,9 @@ The engine avoids:
 - Hidden threading behavior
 - “Magic” auto-cleanup rules
 
-Media playback is explicit, observable, and predictable—especially under load.
-
 ---
 
-## 💾 Serialization and State
+## Serialization and State
 
 The engine favors explicit serialization and stable engine state snapshots.
 
