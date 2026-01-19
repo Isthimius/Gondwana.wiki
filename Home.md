@@ -1,4 +1,4 @@
-# Gondwana Engine Wiki
+# Gondwana Game Engine Wiki
 
 **Gondwana** is a code-first, cross-platform 2D / 2.5D game and rendering engine written in **C# / .NET**.  
 It is designed for developers who want explicit control over rendering, timing, and architecture—without hiding engine behavior behind an editor or black-box abstractions.
