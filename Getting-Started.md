@@ -1,7 +1,5 @@
 This page gets you from zero to a running Gondwana project with minimal ceremony.
 
----
-
 ## Prerequisites
 
 - .NET SDK (current LTS recommended)
