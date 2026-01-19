@@ -14,9 +14,9 @@ No editor install. No asset pipeline ritual. Just code.
 
 ## Getting the Engine
 
-Obtain the Gondwana source from its GitHub repository.
+Obtain the Gondwana source from its [GitHub repository](https://github.com/Isthimius/Gondwana).
 
-The repository contains the engine, adapters, and example projects in a single solution. You are expected to browse the code; it is written to be read.
+The repository contains the engine, adapters, and example projects in a single solution.
 
 ---
 
