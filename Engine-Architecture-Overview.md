@@ -104,7 +104,7 @@ DirectDrawing exists for cases that may or may not belong to a SceneLayer:
 - Transient effects
 - Debug visuals
 
-DirectDrawing bypasses some of the engine’s safety rails.
+While drawing Tiles and Sprites is handled entirely within the Backbuffer, DirectDrawing objects draw directly to the Skia Canvas.
 
 ---
 
