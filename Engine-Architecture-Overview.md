@@ -1,150 +1,91 @@
-This page explains how Gondwana thinks. If you understand this page, the codebase stops feeling large.
+# Where to Start Reading — Gondwana Engine Onboarding
+
+A recommended reading order for getting up to speed on the Gondwana engine codebase quickly.
 
 ---
 
-### High-Level Architecture
+## 🗺️ Reading Order
 
-Gondwana is composed of a small number of explicit systems:
+### 1. Get the Big Picture First
 
-- [Engine](#Engine)
-- [Scene / SceneLayer](#Scenes-and-SceneLayers)
-- [View / Camera / Viewport](#views-cameras-and-viewports)
-- [Backbuffers / Refresh Queues](#Backbuffers-and-Refresh-Queues)
-- [Rendering pipeline](#Rendering-pipeline)
-- [DirectDrawing](#directdrawing)
-- [Input](#input)
-- [Audio / Video](#audio--video)
-- [State serialization](#serialization-and-state)
-
-Each system has a narrow responsibility and minimal overlap.
+**`README.md`** — Read the whole thing (~5 min). It explains the engine's philosophy (dirty-region rendering, world-space first, code-first design), the runtime flow, and lists all namespaces with their responsibilities. This is the best single document in the repo.
 
 ---
 
-## Engine
+### 2. Understand the Host/Lifecycle Contract
 
-The Engine owns:
-- The main loop
-- Timing and tick coordination
-- Dispatcher contexts
-- Global orchestration
-- Synchronous and asynchronous logging
+**`Gondwana.Hosting/GameHostBase.cs`** — The abstract base class for all games. Only ~260 lines, well-documented, and shows the exact lifecycle of a game:
 
-It does not own game rules, scene content, or rendering decisions.
+```
+Initialize()
+  → ConfigureLogging → InitializeEngine → ConfigurePlatform → ConfigureInput
+  → LoadContent → CreateSceneGraph → BindScene → InitializeSceneObjects
+  → StartEngine
+```
 
-Think of the Engine as the conductor, not the orchestra.
-
----
-
-## Scenes and SceneLayers
-
-A Scene represents a world.
-
-A SceneLayer represents a spatial slice of that world. Most layers are tile-based or sprite-based, but the engine does not enforce a data model.
-
-SceneLayers:
-
-- Have world-space bounds
-- Own their drawables
-- Support visibility, z-order, and parallax
-- Can be independently refreshed or culled
-
-There is no required ECS, inheritance hierarchy, or asset system.
+This tells you *every extension point* a game author uses before looking at any game-specific code.
 
 ---
 
-## Views, Cameras, and Viewports
+### 3. Read a Real Demo End-to-End
 
-A View answers the question:
-
-What part of the world are we looking at, and how is it projected onto the screen?
-
-- Camera defines world-space position, zoom, and rotation
-- Viewport defines the screen-space rectangle
-- View binds the two together
-
-Multiple views are first-class and expected. Split screen, picture-in-picture, mini-maps, and debug overlays are built-in concepts, not hacks.
+**`Demos/Spot/SpotGameHost.cs`** + **`Demos/Spot/GameWindow.cs`** — This is the most complete working game in the repo. Read `SpotGameHost` to see how a real game wires up assets, scene layers, tilesheets, sprites, audio, input, and particle systems. It subclasses `WinFormsGameHost`, so you also see a concrete platform adapter in practice.
 
 ---
 
-## Backbuffers and Refresh Queues
+### 4. Understand the Core Engine Loop
 
-Gondwana uses dirty-region rendering to maintain predictable performance.
+**`Gondwana/Engine.cs`** — The singleton engine. Read the event declarations (~lines 76–210) to understand the hooks (`BeforeBackgroundTasksExecute`, `BeforeFrameRender`, `AfterFrameRender`, etc.), then skim `DoBackgroundTasks` and `DoForegroundTasks` to see what happens every cycle.
 
-- World-space refresh queues track what changed
-- Screen-space dirty rectangles track what must be redrawn
-- Full redraws are explicit and intentional
-
-This approach scales to large worlds without relying on brute-force redraws.
+> **Concurrency note:** `Engine.Start` runs the main loop (`Cycle` / `DoForegroundTasks`) on a background `Task`, not the UI thread.
 
 ---
 
-## Rendering Pipeline
+### 5. Understand the Rendering Model (3 files, in order)
 
-Rendering is explicit and multi-pass.
+1. **`Gondwana/Rendering/RefreshQueue.cs`** (~95 lines) — The core dirty-region mechanism. Everything that changes enqueues a world-pixel rectangle here. Short, well-commented, and critical to understand.
 
-At a high level:
+2. **`Gondwana/Rendering/Views/View.cs`** — `View` = Camera + Viewport. Read the coordinate-conversion methods (`ScreenPxToWorldPx`, `WorldPxToScreenPx`, `WorldRectToScreenRect`, etc.) — this is the math that connects world-space to screen-space. Understanding this file means understanding the rendering model.
 
-1. SceneLayers determine which drawables intersect the view
-2. World-space coordinates are transformed via the Camera
-3. Screen-space clipping is applied via the Viewport
-4. Dirty regions are resolved
-5. The backbuffer is published
-
-World pixels and screen pixels are tracked separately, by design.
-
-If something redraws, there is always a reason.
+3. **`Gondwana/Rendering/Views/Camera.cs`** + **`Viewport.cs`** — Skim after `View.cs` to understand camera position/clamping and viewport zoom/offset.
 
 ---
 
-## DirectDrawing
+### 6. Understand the Scene Graph
 
-DirectDrawing exists for cases that may or may not belong to a SceneLayer:
-
-- UI overlays
-- Transient effects
-- Debug visuals
-
-While drawing Tiles and Sprites is handled entirely within the Backbuffer, DirectDrawing objects draw directly to the Skia Canvas.
+**`Gondwana/Scenes/SceneLayer.cs`** — The primary data structure for game content. A `SceneLayer` is a grid of tiles with its own coordinate system, parallax factor, and `RefreshQueue`. Understanding this explains how sprites, tiles, and parallax backgrounds coexist.
 
 ---
 
-## Input
+### 7. Drawing Primitives (pick what you need)
 
-The Input system is responsible for collecting, normalizing, and exposing user input in a predictable and platform-agnostic way.
-
-Key characteristics:
-- Poll-based, not event-driven
-- Explicit update timing within the engine loop
-- Supports multiple input sources (keyboard, mouse, gamepad, touch)
-- Designed to be deterministic and testable
-
-Input is gathered early in the tick and made available to gameplay systems for the remainder of the frame. The engine does not attempt to infer intent or provide “action mapping magic” by default. Higher-level abstractions are expected to be built on top, not baked in.
+| File/Namespace | What it covers |
+|---|---|
+| `Gondwana/Drawing/Direct/DirectDrawingManager.cs` | Thread-safe manager for overlay drawables (HUD, particles, text) |
+| `Gondwana/Drawing/Sprites/` | How sprites attach to scene layers and are positioned in world-space |
+| `Gondwana/Drawing/Tilesheets/` | How image atlases are defined and how sprites reference frame regions |
 
 ---
 
-## Audio / Video
+### 8. Platform Adapter (WinForms)
 
-The Audio / Video systems provide non-blocking playback of time-based media without entangling them in the render loop.
-
-Design intent:
-- Asynchronous, fire-and-forget playback
-- No implicit coupling to frame rate
-- Multiple concurrent sounds and overlapping instances
-- Explicit lifecycle and completion signaling
-
-Audio is treated as a first-class runtime system, not a side effect of rendering. Video playback (where supported) is layered similarly: started, updated, and completed independently of draw timing.
-
-The engine avoids:
-- Frame-tied audio updates
-- Hidden threading behavior
-- “Magic” auto-cleanup rules
+**`Gondwana.WinForms/Rendering/`** — Only read if you're working on the host layer. Shows how a WinForms control wraps the SkiaSharp backbuffer and wires up paint/resize events.
 
 ---
 
-## Serialization and State
+## Quick-Reference Mental Model
 
-The engine favors explicit serialization and stable engine state snapshots.
+```
+GameHostBase
+  └─ Engine (singleton, loop)
+       ├─ Scene
+       │    └─ SceneLayer (grid + parallax + RefreshQueue)
+       │         └─ SceneLayerTile → Sprite → Tilesheet frame
+       ├─ ViewManager
+       │    └─ View (Camera + Viewport)  ← world↔screen math lives here
+       ├─ DirectDrawingManager           ← HUD/overlays (not in scene grid)
+       ├─ Input (Keyboard / Mouse / Gamepad)
+       └─ Timers / Collisions
+```
 
-This design supports save/load, replay, tooling, and future editor integration without forcing those concerns into the runtime loop.
-
-
+**The key insight:** state changes call `RefreshQueue.AddWorldRect()` → the engine's render pass picks it up → `View` transforms the world rect to screen-space → the platform host repaints only that screen region.
