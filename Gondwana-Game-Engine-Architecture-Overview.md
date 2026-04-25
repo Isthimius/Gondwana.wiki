@@ -1,5 +1,3 @@
-# Where to Start Reading — Gondwana Engine Onboarding
-
 A recommended reading order for getting up to speed on the Gondwana engine codebase quickly.
 
 ---
