@@ -33,7 +33,7 @@ Concepts covered:
 ## Step 1 — Create the project (2 min)
 
 ```bash
-dotnet new winforms -n Wanderer -f net8.0-windows
+dotnet new winforms -n Wanderer -f net8.0
 cd Wanderer
 ```
 
