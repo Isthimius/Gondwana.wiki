@@ -1,4 +1,4 @@
-This guide walks you through building a small but complete desktop game using the Gondwana engine. By the end you will have a running WinForms window, a sprite on a grid, and keyboard-driven movement — all the pieces you need to start building something real.
+This guide walks you through building a small but complete desktop game using the Gondwana engine. By the end, you will have a running WinForms window, a sprite on a grid, and keyboard-driven movement. With this, you will have all the pieces you need to start building something real.
 
 The completed example mirrors the structure of the **Spot** demo included in this repository (`Demos/Spot/`). Spot is a good next read once you finish this guide.
 
