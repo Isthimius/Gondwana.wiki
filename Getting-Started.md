@@ -25,7 +25,7 @@ Concepts covered:
 ## Prerequisites
 
 - .NET 8 SDK
-- Visual Studio 2022 **or** the .NET CLI
+- Visual Studio 2022 or later **or** the .NET CLI
 - A square PNG image for your sprite (64×64 px is a good size — you can borrow `bubble-blue.png` from `Demos/Spot/assets/`)
 
 ---
