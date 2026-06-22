@@ -2,15 +2,13 @@ A recommended reading order for getting up to speed on the Gondwana engine codeb
 
 ---
 
-## 🗺️ Reading Order
+# 🗺️ Reading Order
 
-### 1. Get the Big Picture First
+## 1. Get the Big Picture First
 
 **`README.md`** — Read the whole thing (~5 min). It explains the engine's philosophy (dirty-region rendering, world-space first, code-first design), the runtime flow, and lists all namespaces with their responsibilities. This is the best single document in the repo.
 
----
-
-### 2. Understand the Host/Lifecycle Contract
+## 2. Understand the Host/Lifecycle Contract
 
 **`Gondwana.Hosting/GameHostBase.cs`** — The abstract base class for all games. Only ~260 lines, well-documented, and shows the exact lifecycle of a game:
 
@@ -23,23 +21,17 @@ Initialize()
 
 This tells you *every extension point* a game author uses before looking at any game-specific code.
 
----
-
-### 3. Read a Real Demo End-to-End
+## 3. Read a Real Demo End-to-End
 
 **`Demos/Spot/SpotGameHost.cs`** + **`Demos/Spot/GameWindow.cs`** — This is the most complete working game in the repo. Read `SpotGameHost` to see how a real game wires up assets, scene layers, tilesheets, sprites, audio, input, and particle systems. It subclasses `WinFormsGameHost`, so you also see a concrete platform adapter in practice.
 
----
-
-### 4. Understand the Core Engine Loop
+## 4. Understand the Core Engine Loop
 
 **`Gondwana/Engine.cs`** — The singleton engine. Read the event declarations (~lines 76–210) to understand the hooks (`BeforeBackgroundTasksExecute`, `BeforeFrameRender`, `AfterFrameRender`, etc.), then skim `DoBackgroundTasks` and `DoForegroundTasks` to see what happens every cycle.
 
 > **Concurrency note:** `Engine.Start` runs the main loop (`Cycle` / `DoForegroundTasks`) on a background `Task`, not the UI thread.
 
----
-
-### 5. Understand the Rendering Model (3 files, in order)
+## 5. Understand the Rendering Model (3 files, in order)
 
 1. **`Gondwana/Rendering/RefreshQueue.cs`** (~95 lines) — The core dirty-region mechanism. Everything that changes enqueues a world-pixel rectangle here. Short, well-commented, and critical to understand.
 
@@ -47,15 +39,11 @@ This tells you *every extension point* a game author uses before looking at any 
 
 3. **`Gondwana/Rendering/Views/Camera.cs`** + **`Viewport.cs`** — Skim after `View.cs` to understand camera position/clamping and viewport zoom/offset.
 
----
-
-### 6. Understand the Scene Graph
+## 6. Understand the Scene Graph
 
 **`Gondwana/Scenes/SceneLayer.cs`** — The primary data structure for game content. A `SceneLayer` is a grid of tiles with its own coordinate system, parallax factor, and `RefreshQueue`. Understanding this explains how sprites, tiles, and parallax backgrounds coexist.
 
----
-
-### 7. Drawing Primitives (pick what you need)
+## 7. Drawing Primitives (pick what you need)
 
 | File/Namespace | What it covers |
 |---|---|
@@ -63,15 +51,13 @@ This tells you *every extension point* a game author uses before looking at any 
 | `Gondwana/Drawing/Sprites/` | How sprites attach to scene layers and are positioned in world-space |
 | `Gondwana/Drawing/Tilesheets/` | How image atlases are defined and how sprites reference frame regions |
 
----
-
-### 8. Platform Adapter (WinForms)
+## 8. Platform Adapter (WinForms)
 
 **`Gondwana.WinForms/Rendering/`** — Only read if you're working on the host layer. Shows how a WinForms control wraps the SkiaSharp backbuffer and wires up paint/resize events.
 
 ---
 
-## Quick-Reference Mental Model
+# Quick-Reference Mental Model
 
 ```
 GameHostBase
