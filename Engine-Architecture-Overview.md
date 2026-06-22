@@ -18,7 +18,7 @@ If you're on Windows and want to get everything installed in one shot, run the [
 
 The script is idempotent — safe to re-run at any time. It ends with `gondwana doctor` to confirm your environment is healthy.
 
-> **This step is entirely optional.** Everything the script does can also be done manually with `dotnet restore`, `dotnet build`, and `dotnet tool install`. See [`Solution Items/scripts/README.md`](Solution%20Items/scripts/README.md) for a full description of all available scripts.
+> **This step is entirely optional.** Everything the script does can also be done manually with `dotnet restore`, `dotnet build`, and `dotnet tool install`. See [`scripts README.md`](https://github.com/Isthimius/Gondwana/blob/master/Tooling/scripts/README.md) for a full description of all available scripts.
 
 ---
 
