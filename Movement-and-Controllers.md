@@ -1,4 +1,4 @@
-Gondwana’s movement system centers on MovementController, which manages how a movable object changes position over time.
+Gondwana’s movement system centers on `MovementController`, which manages how a movable object changes position over time.
 
 It supports three movement styles:
 - Follow
@@ -7,12 +7,10 @@ It supports three movement styles:
 
 ---
 
-## Follow
+### Follow
 Follow mode keeps an object tracking a target, either hard or smoothly. This is useful for camera-like motion, companion motion, or “move toward a live point of interest” behavior.
 
----
-
-## Scripted
+### Scripted
 Scripted movement is for explicit motion plans:
 - tweening
 - move-toward behaviors
@@ -20,9 +18,7 @@ Scripted movement is for explicit motion plans:
 
 This is the right fit for cutscenes, UI-like motion, and authored transitions.
 
----
-
-## Integrated
+### Integrated
 Integrated movement is the more physics-like mode. Velocity and acceleration are advanced over time, making it suitable for ordinary gameplay motion.
 
 ---
