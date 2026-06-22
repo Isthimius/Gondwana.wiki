@@ -3,7 +3,7 @@
 Gondwana is a cross-platform 2.5D game and rendering engine written in C#/.NET 8.  
 It targets desktop (Windows, Linux, macOS), with experimental mobile and web support.
 
-It is a **code-first engine** — no editor, no scene GUI — developers own the game loop and rendering pipeline directly.
+It is a **code-first engine** — no editor or scene GUI required — developers own the game loop and rendering pipeline directly.
 
 ---
 
