@@ -608,6 +608,5 @@ The engine renders only what changed each frame via a **dirty-region queue** (`R
 ## Further reading
 
 - **Engine Architecture Overview** — [GitHub Wiki](https://github.com/Isthimius/Gondwana/wiki/Engine-Architecture-Overview)
-- **Contributor onboarding** — [ONBOARDING.md](https://github.com/Isthimius/Gondwana/blob/master/ONBOARDING.md)
 - **API reference** — https://isthimius.github.io/Gondwana/
 - **Wiki guides** — https://github.com/Isthimius/Gondwana/wiki
