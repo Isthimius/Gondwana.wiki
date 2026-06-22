@@ -13,7 +13,7 @@ The engine exposes events such as:
 - `AfterFrameRender`
 - `CPSCalculated`
 
-These are excellent places to attach diagnostics.
+These are excellent places to attach diagnostics. See [[Gondwana Engine Lifecycle]] for a more detailed description of the available lifecycle hooks.
 
 ---
 
