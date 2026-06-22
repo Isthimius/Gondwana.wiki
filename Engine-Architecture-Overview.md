@@ -19,7 +19,7 @@ Initialize()
   → StartEngine
 ```
 
-This tells you *every extension point* a game author uses before looking at any game-specific code.
+A thorough explanation of the engine lifecycle is available at [[Gondwana Engine Lifecycle]]. This tells you *every extension point* a game author uses before looking at any game-specific code.
 
 ## 3. Read a Real Demo End-to-End
 
@@ -73,3 +73,8 @@ GameHostBase
 ```
 
 **The key insight:** state changes call `RefreshQueue.AddWorldRect()` → the engine's render pass picks it up → `View` transforms the world rect to screen-space → the platform host repaints only that screen region.
+
+---
+
+## Where to read next
+- [[Gondwana Engine Lifecycle]]
