@@ -25,6 +25,7 @@
 - [[Timing and Ticks]]
 
 ### Advanced Topics
+- [[Gondwana Engine Lifecycle]]
 - [[Serialization and EngineState]]
 - [[Custom Render Surfaces]]
 - [[Performance Tuning]]
