@@ -35,6 +35,7 @@ That is the key design win: one world-space change can be projected differently 
 
 ## Mental model
 `RefreshQueue` answers: what changed in the world?
+
 The `View` answers: where does that appear on screen?
 
 ---
