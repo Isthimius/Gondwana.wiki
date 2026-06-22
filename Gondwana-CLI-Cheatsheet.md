@@ -536,3 +536,8 @@ Drop a `gondwana-asset-types.json` in the project directory (or pass `--type-map
 ```
 
 Valid type names match the `AssetTypes` enum: `Image`, `Audio`, `Video`, `Font`, `Cursor`, `Svg`, `Misc`.
+
+---
+
+## Where to read next
+- [Gondwana.CLI README](https://github.com/Isthimius/Gondwana/tree/master/Tooling/Gondwana.Cli)
