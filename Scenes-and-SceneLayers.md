@@ -8,7 +8,7 @@ A SceneLayer is where most playable world content actually lives. Each layer has
 - its own collision registry and resolver
 - its own visibility and z-order
 
-This is one of Gondwana’s most important architectural choices: the engine does not treat “the world” as a single flat canvas. Instead, it treats the world as a stack of independently managed layers.
+This is one of Gondwana’s most important architectural foundations: the engine does not treat “the world” as a single flat canvas. Instead, it treats the world as a stack of independently managed layers.
 
 ---
 
