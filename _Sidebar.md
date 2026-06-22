@@ -4,6 +4,7 @@
 - [[Home]]
 - [[Make Your First Game in 15 Minutes]]
 - [[Engine Architecture Overview]]
+- [[Gondwana CLI Cheatsheet]]
 
 ### Core Concepts
 - [[Scenes and SceneLayers]]
