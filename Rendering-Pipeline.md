@@ -1,4 +1,4 @@
-Gondwana’s render path is intentionally explicit. It is not “draw everything every frame and hope the GPU is fast enough.” On bitmap backbuffers especially, it is built around dirty-region redraw. For GPU backbuffers, optimization is deferred to the optimized GPU-backed SKSurface.
+Gondwana’s render path is intentionally explicit. It is not “draw everything every frame and hope the GPU is fast enough.” On bitmap backbuffers especially, it is built around dirty-region redraw. For GPU backbuffers, optimization is deferred to the GPU-backed SKSurface.
 
 ---
 
