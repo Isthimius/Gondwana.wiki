@@ -16,7 +16,9 @@ It is a **code-first engine** — no editor or scene GUI required — developers
 | NAudio | Audio playback and mixing |
 | LibVLCSharp | Experimental video playback |
 | SDL2 | Optional gamepad input (via Gondwana.Input.SDL2) |
-| WinForms | Desktop host adapter (Windows/Linux via Mono) |
+| WinForms | Desktop host adapter for Windows |
+| Avalonia | Cross-platform desktop host adapter for Win / Mac / Linux |
+| Blazor / WebAssembly | Browser-based host adapter |
 | Nerdbank.GitVersioning | Deterministic versioning from `version.json` |
 
 ---
@@ -30,24 +32,28 @@ The solution (`Gondwana.sln`) is composed of multiple focused projects.
 ## Core Library
 
 ### `Gondwana/`
+
 The main engine library. Contains:
 
 - **Engine.cs** — Central game loop (timing, input polling, scene updates, rendering)
 - **EngineManagers.cs, EngineDispatcher.cs** — Lifecycle and dispatch
 
 ### Rendering
+
 - Backbuffers (`BitmapBackbuffer`, `GpuBackbuffer`)
 - `RefreshQueue`
 - `RenderSurfaceHost`
 - Views / Camera / Viewport
 
 ### Scenes
+
 - `Scene`
 - `SceneLayer`
 - `SceneLayerTile`
 - Hierarchical scene graph
 
 ### Drawing
+
 - Sprites
 - Tilesheets
 - Animations
@@ -60,9 +66,11 @@ The main engine library. Contains:
 - Coordinates, overhang, tiles
 
 ### Input
+
 - Keyboard, mouse, and gamepad polling abstractions
 
 ### Movement
+
 - `MovementController`
   - Follow
   - Integrated
@@ -70,19 +78,23 @@ The main engine library. Contains:
 - Easing functions
 
 ### Audio
+
 - `AudioResourceManager`
 - `PlatformAudioFactory`
 - Stereo panning
 
 ### Timers
+
 - High-resolution timing
 - Scheduled callbacks
 
 ### Collisions
+
 - Bounding-volume detection
 - Kinematic physics
 
 ### Supporting Infrastructure
+
 - Configuration
 - Extensibility
 - Logging
@@ -103,12 +115,31 @@ The main engine library. Contains:
 - **Gondwana.WinForms.Hosting/**
   - WinForms hosting glue
 
+- **Gondwana.Avalonia/**
+  - Avalonia-specific rendering surface
+  - Cross-platform host integration
+  - Input and presentation wiring for Avalonia applications
+
+- **Gondwana.Avalonia.Hosting/**
+  - Avalonia hosting glue
+  - Connects Avalonia application lifecycle to the Gondwana engine loop
+
+- **Gondwana.Blazor/**
+  - Blazor/WebAssembly-specific rendering surface
+  - Browser canvas presentation support
+  - JavaScript interop for browser-hosted rendering
+
+- **Gondwana.Blazor.Hosting/**
+  - Blazor hosting glue
+  - Connects Blazor application lifecycle to the Gondwana engine loop
+
 ---
 
 ## Optional Add-on Libraries
 
 - **Gondwana.Audio.Midi/**
-  - MIDI file reading and synthesis (bundled `.sf2` soundfont)
+  - MIDI file reading and synthesis
+  - Bundled `.sf2` soundfont support
 
 - **Gondwana.Input.SDL2/**
   - SDL2-based gamepad input provider
@@ -131,44 +162,60 @@ The main engine library. Contains:
 Each engine cycle:
 
 1. **Dirty-region tracking**  
-   State changes enqueue world-space dirty rectangles into the affected `SceneLayer`'s `RefreshQueue`  
-   *(no full-frame redraws)*
+   State changes enqueue world-space dirty rectangles into the affected `SceneLayer`'s `RefreshQueue`.
 
 2. **View rendering**  
-   `ViewRenderer` iterates active `View` instances in Z-order  
-   Each applies its Camera/Viewport transform and redraws only changed regions into a backbuffer
+   `ViewRenderer` iterates active `View` instances in Z-order.  
+   Each applies its Camera/Viewport transform and redraws the affected regions into a backbuffer.
 
 3. **Composition & presentation**  
-   - Sprites and tiles drawn from cached tilesheets  
-   - Animations advance  
-   - Final backbuffer presented by the platform host
+   - Sprites and tiles are drawn from cached tilesheets
+   - Animations advance
+   - Final backbuffer is presented by the active platform host
+   - WinForms, Avalonia, and Blazor hosts each handle presentation through their own adapter layer
 
 4. **Timers & input**  
-   - High-resolution timers advance simulation time  
-   - Input adapters poll keyboard, mouse, and gamepad  
-   - Scene state is updated accordingly  
+   - High-resolution timers advance simulation time
+   - Input adapters poll keyboard, mouse, and gamepad
+   - Scene state is updated accordingly
+
+---
+
+# Rendering Notes
+
+Gondwana’s render path is intentionally explicit.
+
+For bitmap backbuffers, Gondwana uses dirty-region redraw: only changed regions are redrawn, rather than blindly repainting the full frame.
+
+For GPU-backed backbuffers, rendering is delegated through GPU-backed Skia surfaces. The GPU path may favor full-surface redraw or GPU-side optimization instead of the bitmap dirty-rectangle path.
 
 ---
 
 # Key Design Principles
 
 - **World-space first**  
-  All logic uses world coordinates; camera/viewport transforms occur only at render time
+  All logic uses world coordinates; camera/viewport transforms occur only at render time.
 
 - **Dirty-region rendering**  
-  Only changed regions are redrawn, not the full screen
+  Bitmap backbuffers redraw only changed regions, not the full screen.
+
+- **GPU-aware rendering**  
+  GPU-backed surfaces use a different optimization path than bitmap-backed surfaces.
 
 - **Layered scenes with parallax**  
-  A `Scene` contains multiple `SceneLayers`, each with independent refresh tracking and parallax settings
+  A `Scene` contains multiple `SceneLayers`, each with independent refresh tracking and parallax settings.
 
 - **View-centric rendering**  
-  Multiple cameras/viewports are first-class (split-screen, HUD layers)
+  Multiple cameras/viewports are first-class: split-screen, HUD layers, minimaps, and alternate views are all natural fits.
 
 - **Platform adapters at the edges**  
-  Core engine is platform-agnostic; adapters live in separate projects
+  Core engine logic is platform-agnostic. WinForms, Avalonia, and Blazor support live in separate adapter projects.
+
+- **Host glue stays separate**  
+  Platform-specific hosting concerns are isolated in `.Hosting` projects, keeping the core adapters cleaner.
 
 - **Deterministic ordering**  
-  Stable sorting for Z-order, layers, and drawables ensures predictable rendering
+  Stable sorting for Z-order, layers, and drawables ensures predictable rendering.
 
 ---
 
@@ -179,6 +226,7 @@ The project uses **Nerdbank.GitVersioning**.
 - Canonical version is defined in `version.json`
 - Automatically applied via `Directory.Build.props`
 - Do **not** hard-code `<Version>` or `<FileVersion>` in `.csproj` files
+
 ---
 
 ## Where to Go Next
