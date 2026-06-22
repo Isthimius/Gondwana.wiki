@@ -1,7 +1,5 @@
 A Scene is Gondwana’s top-level world container. It owns a set of SceneLayer instances, tracks global collision groups, and acts as the unit a render surface binds to when the engine draws a frame.
 
----
-
 A SceneLayer is where most playable world content actually lives. Each layer has:
 - its own tile grid
 - its own coordinate system
@@ -12,8 +10,12 @@ A SceneLayer is where most playable world content actually lives. Each layer has
 
 This is one of Gondwana’s most important architectural choices: the engine does not treat “the world” as a single flat canvas. Instead, it treats the world as a stack of independently managed layers.
 
+---
+
 ## Why that matters
 Because each SceneLayer tracks refresh state independently, Gondwana can redraw only the layers and world regions that changed. That makes layered backgrounds, gameplay layers, collision-debug overlays, and HUD-style scene content practical without forcing a full-frame redraw every cycle.
+
+---
 
 ## Mental model
 Think of a Scene as a folder, and each SceneLayer as a transparent sheet inside it:
@@ -23,12 +25,16 @@ Think of a Scene as a folder, and each SceneLayer as a transparent sheet inside 
 - each can use a different projection model
 - each can be hidden, reordered, shifted, or wrapped
 
+---
+
 ## Key details
 - Scene.VisibleSceneLayers is cached and sorted by ascending ZOrder
 - structural layer changes mark Scene.FullRefreshNeeded = true
 - layer origin is in world pixels
 - tile addressing is still layer-local
 - collision groups live at scene level, but layers expose them as a convenience
+
+---
 
 ## Where to read next
 - `Gondwana/Scenes/Scene.cs`
