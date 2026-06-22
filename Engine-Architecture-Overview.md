@@ -19,7 +19,7 @@ Initialize()
   → StartEngine
 ```
 
-A thorough explanation of the engine lifecycle is available at [[Gondwana Engine Lifecycle]]. This tells you *every extension point* a game author uses before looking at any game-specific code.
+A thorough explanation of the engine lifecycle is available at [[Gondwana Engine Lifecycle]]. This tells you *every extension point* a game author can use as part of their particular implementation.
 
 ## 3. Read a Real Demo End-to-End
 
