@@ -31,21 +31,16 @@ At minimum, deployable package projects should include:
 </PropertyGroup>
 ```
 
-If the package uses the shared Gondwana icon, include it in the package:
+Confirm the project has a package README.md at the csproj root and is referenced in the package. If the package uses the shared Gondwana icon, include it in the package as well. Combined, your csproj should include something similar to this:
 
 ```xml
 <ItemGroup>
-  <None Include="..\gondwana-logo.png" Link="gondwana-logo.png">
-    <PackagePath></PackagePath>
-    <Pack>true</Pack>
-  </None>
+	<None Include="README.md" Pack="true" PackagePath="" />
+	<None Include="..\gondwana-logo.png" Link="gondwana-logo.png">
+		<PackagePath></PackagePath>
+		<Pack>true</Pack>
+	</None>
 </ItemGroup>
-```
-
-Also confirm the project has a package README at:
-
-```text
-<ProjectName>/README.md
 ```
 
 > **Package description rule**  
