@@ -44,7 +44,7 @@ After installation the `gondwana` command is available in any terminal.
 
 ---
 
-## `gondwana help`
+## 📜 `gondwana help`
 
 Prints a formatted table of all available commands with short descriptions, then reminds you to run `gondwana <command> --help` for detailed usage.
 
@@ -52,7 +52,7 @@ Prints a formatted table of all available commands with short descriptions, then
 
 ---
 
-## `gondwana doctor`
+## 📜 `gondwana doctor`
 
 Checks the local environment for all Gondwana prerequisites (.NET SDK, templates, release/deploy tooling, native libraries).
 
@@ -75,7 +75,7 @@ gondwana doctor --fix
 
 ---
 
-## `gondwana info`
+## 📜 `gondwana info`
 
 Reads the `.csproj` in the current directory and prints project metadata (name, target framework, Gondwana version, adapters, and discovered asset bundles). When multiple `.csproj` files are present, the first one alphabetically is used.
 
@@ -83,7 +83,7 @@ Reads the `.csproj` in the current directory and prints project metadata (name, 
 
 ---
 
-## `gondwana assets`
+## 📜 `gondwana assets`
 
 | Subcommand | Description |
 |---|---|
@@ -177,7 +177,7 @@ gondwana assets generate-keys ./game.assets --include-loader -o ./Generated/Asse
 
 ---
 
-## `gondwana pack`
+## 📜 `gondwana pack`
 
 Top-level shorthand for [`gondwana assets pack`](#gondwana-assets-pack-source-output). Accepts exactly the same arguments and options.
 
@@ -203,7 +203,7 @@ gondwana pack ./Assets ./game.assets --password secret --encrypt
 
 ---
 
-## `gondwana new`
+## 📜 `gondwana new`
 
 | Subcommand | Description |
 |---|---|
@@ -282,7 +282,7 @@ Output is placed in `bin/Release/net8.0-browser/browser-wasm/AppBundle/`.
 
 ---
 
-## `gondwana run`
+## 📜 `gondwana run`
 
 ### `gondwana run` (desktop)
 
@@ -328,7 +328,7 @@ Equivalent to `dotnet run --project <path> -c <configuration>`. The Blazor dev s
 
 ---
 
-## `gondwana publish`
+## 📜 `gondwana publish`
 
 | Subcommand | Description |
 |---|---|
@@ -413,7 +413,7 @@ On success, the command prints the zip path as a plain line.
 
 ---
 
-## `gondwana deploy`
+## 📜 `gondwana deploy`
 
 | Subcommand | Description |
 |---|---|
@@ -491,7 +491,7 @@ On success, the command prints the game URL as a plain line (e.g. `https://user.
 
 ---
 
-## `gondwana templates`
+## 📜 `gondwana templates`
 
 | Subcommand | Description |
 |---|---|
