@@ -1,4 +1,4 @@
-When a new `.csproj` is added to `Gondwana.sln` for NuGet deployment, update the following files.
+When a new `.csproj` is added to `Gondwana.sln` and should be inclduded in NuGet deployments, update the following files.
 
 ## Required — CI pipeline
 
@@ -32,9 +32,3 @@ Add a new entry:
 ### `Tooling/scripts/Generate-Project-Changelogs.ps1` — `$DefaultProjects` list
 
 Add the repo-root-relative folder path, e.g. `"Gondwana.NewProject"` or `"Tooling/Gondwana.NewProject"`.
-
----
-
-## Not required
-
-`Deploy-Gondwana-Itch.ps1` and `Deploy-Gondwana-Website.ps1` are project-parameter driven and do not need updating.
