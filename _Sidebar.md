@@ -4,6 +4,7 @@
 - [[Home]]
 - [[Make Your First Game in 15 Minutes]]
 - [[Engine Architecture Overview]]
+- [[Gondwana Engine Lifecycle]]
 - [[Gondwana CLI Cheatsheet]]
 
 ### Core Concepts
@@ -26,11 +27,11 @@
 - [[Timing and Ticks]]
 
 ### Advanced Topics
-- [[Gondwana Engine Lifecycle]]
 - [[Serialization and EngineState]]
 - [[Custom Render Surfaces]]
 - [[Performance Tuning]]
 - [[Debugging and Instrumentation]]
+- [[Adding a New Deployable Project]]
 
 ### Reference
 - [API Reference (Doxygen)](https://isthimius.github.io/Gondwana/)
