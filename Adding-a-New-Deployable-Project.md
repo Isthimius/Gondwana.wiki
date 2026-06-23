@@ -1,6 +1,62 @@
 When a new `.csproj` is added to `Gondwana.sln` and should be included in NuGet deployments, update the following files.
 
-## Required — CI pipeline
+## ✅ Required — project file / NuGet package metadata
+
+### `<ProjectName>/<ProjectName>.csproj`
+
+Confirm the project has the required NuGet packaging metadata in its `.csproj` file.
+
+At minimum, deployable package projects should include:
+
+```xml
+<PropertyGroup>
+  <TargetFramework>net8.0</TargetFramework>
+  <OutputType>Library</OutputType>
+  <RootNamespace>Your.Project.Name</RootNamespace>
+  <AssemblyName>Your.Project.Name</AssemblyName>
+  <ImplicitUsings>enable</ImplicitUsings>
+  <Nullable>enable</Nullable>
+
+  <!-- URLs / repository -->
+  <PackageProjectUrl>https://github.com/Isthimius/Gondwana</PackageProjectUrl>
+
+  <!-- NuGet packaging -->
+  <IsPackable>true</IsPackable>
+  <PackageId>Your.Project.Name</PackageId>
+  <Title>Your Project Name</Title>
+  <Description>Short package-specific description for NuGet.</Description>
+  <PackageTags>gondwana gamedev csharp dotnet 2d 2.5d skia skiasharp relevant-project-tags</PackageTags>
+  <PackageReadmeFile>README.md</PackageReadmeFile>
+  <PackageIcon>gondwana-logo.png</PackageIcon>
+</PropertyGroup>
+```
+
+If the package uses the shared Gondwana icon, include it in the package:
+
+```xml
+<ItemGroup>
+  <None Include="..\gondwana-logo.png" Link="gondwana-logo.png">
+    <PackagePath></PackagePath>
+    <Pack>true</Pack>
+  </None>
+</ItemGroup>
+```
+
+Also confirm the project has a package README at:
+
+```text
+<ProjectName>/README.md
+```
+
+> **Package description rule**  
+> Keep `<Description>` specific to the package. Do not reuse the core engine description unless the package actually contains the core engine.
+
+> **Package tags rule**  
+> Include general Gondwana tags plus package-specific tags. For example, platform adapters should include their platform name, tooling projects should include tooling/template/CLI tags, and widget/UI packages should include UI/HUD/menu/dialog-related tags.
+
+---
+
+## ✅ Required — CI pipeline
 
 ### `.github/workflows/ci-master.yml`
 
@@ -17,7 +73,7 @@ When a new `.csproj` is added to `Gondwana.sln` and should be included in NuGet 
 
 ---
 
-## Required — PR labels and generated release notes
+## ✅ Required — PR labels and generated release notes
 
 ### `.github/labeler.yml`
 
@@ -71,7 +127,7 @@ For example, a core-adjacent package should go near `Gondwana (Core)`, while a p
 
 ---
 
-## Recommended — changelog grouping
+## ✅ Recommended — changelog grouping
 
 ### `Tooling/scripts/release.ps1` — `$ProjectChangelogGroups` list
 
@@ -111,9 +167,41 @@ or:
 
 ---
 
-## Example — Gondwana.Widgets
+## ℹ️ Example — Gondwana.Widgets
 
 For `Gondwana.Widgets`, the expected additions would be:
+
+### `Gondwana.Widgets/Gondwana.Widgets.csproj`
+
+```xml
+<PropertyGroup>
+  <TargetFramework>net8.0</TargetFramework>
+  <OutputType>Library</OutputType>
+  <RootNamespace>Gondwana.Widgets</RootNamespace>
+  <AssemblyName>Gondwana.Widgets</AssemblyName>
+  <ImplicitUsings>enable</ImplicitUsings>
+  <Nullable>enable</Nullable>
+
+  <!-- URLs / repository -->
+  <PackageProjectUrl>https://github.com/Isthimius/Gondwana</PackageProjectUrl>
+
+  <!-- NuGet packaging -->
+  <IsPackable>true</IsPackable>
+  <PackageId>Gondwana.Widgets</PackageId>
+  <Title>Gondwana Widgets</Title>
+  <Description>Reusable UI and gameplay widgets for the Gondwana game engine, including menus, dialogs, labels, buttons, overlays, HUD elements, and DirectDrawing-friendly 2D/2.5D game controls.</Description>
+  <PackageTags>gondwana widgets ui game-ui gamedev csharp dotnet 2d 2.5d directdrawing hud menus dialogs buttons overlays skia skiasharp</PackageTags>
+  <PackageReadmeFile>README.md</PackageReadmeFile>
+  <PackageIcon>gondwana-logo.png</PackageIcon>
+</PropertyGroup>
+
+<ItemGroup>
+  <None Include="..\gondwana-logo.png" Link="gondwana-logo.png">
+    <PackagePath></PackagePath>
+    <Pack>true</Pack>
+  </None>
+</ItemGroup>
+```
 
 ### `.github/labeler.yml`
 
