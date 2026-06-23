@@ -203,6 +203,36 @@ For `Gondwana.Widgets`, the expected additions would be:
 </ItemGroup>
 ```
 
+### `.github/workflows/ci-master.yml`
+
+In the **"Publish projects needed for staged binaries"** step, add:
+
+```bash
+mkdir -p publish/Gondwana.Widgets
+dotnet publish Gondwana.Widgets/Gondwana.Widgets.csproj -c Release -o publish/Gondwana.Widgets
+```
+
+In the **"Stage exact downloadable binaries"** step, add:
+
+```bash
+cp publish/Gondwana.Widgets/Gondwana.Widgets.dll artifacts/
+```
+
+### `.github/workflows/release.yml`
+
+In the **"Publish projects"** step, add:
+
+```bash
+mkdir -p publish/Gondwana.Widgets
+dotnet publish Gondwana.Widgets/Gondwana.Widgets.csproj -c Release -o publish/Gondwana.Widgets
+```
+
+In the **"Stage release assets"** step, add:
+
+```bash
+cp publish/Gondwana.Widgets/Gondwana.Widgets.dll release-assets/
+```
+
 ### `.github/labeler.yml`
 
 ```yml
