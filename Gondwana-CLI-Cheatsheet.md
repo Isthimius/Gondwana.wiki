@@ -181,17 +181,6 @@ gondwana assets generate-keys ./game.assets --include-loader -o ./Generated/Asse
 
 Top-level shorthand for [`gondwana assets pack`](#gondwana-assets-pack-source-output). Accepts exactly the same arguments and options.
 
-| Argument / Option | Short | Default | Description |
-|---|---|---|---|
-| `<source>` | | | **Required.** Source directory containing files to pack. |
-| `<output>` | | | **Required.** Output bundle file path (e.g. `game.assets` or `game.gaf`). |
-| `--type <name>` | `-t` | `Misc` | Default asset type for files whose type cannot be inferred from the extension. |
-| `--recurse` | `-r` | `true` | Recurse into subdirectories. |
-| `--append` | `-a` | `false` | Append to an existing bundle instead of overwriting it. |
-| `--type-map <file>` | `-m` | *(built-in defaults)* | Path to a JSON file that maps asset types to file extensions. Optional — uses built-in defaults when omitted and no `gondwana-asset-types.json` is found. |
-| `--password <pass>` | `-p` | *(none)* | Password-protect the bundle. Required when `--encrypt` is used. |
-| `--encrypt` | `-e` | `false` | Encrypt the bundle using AES-256. Requires `--password`. |
-
 **Examples**
 ```
 gondwana pack ./Assets ./game.assets
