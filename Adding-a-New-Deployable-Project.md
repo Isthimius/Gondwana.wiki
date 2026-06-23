@@ -191,6 +191,7 @@ For `Gondwana.Widgets`, the expected additions would be:
 </PropertyGroup>
 
 <ItemGroup>
+  <None Include="README.md" Pack="true" PackagePath="" />
   <None Include="..\gondwana-logo.png" Link="gondwana-logo.png">
     <PackagePath></PackagePath>
     <Pack>true</Pack>
