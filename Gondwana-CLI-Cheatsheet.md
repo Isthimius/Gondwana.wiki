@@ -30,17 +30,17 @@ After installation the `gondwana` command is available in any terminal.
 
 | Command | Description |
 |---|---|
-| [`gondwana help`](#gondwana-help) | Show a summary of all available commands. |
-| [`gondwana doctor`](#gondwana-doctor) | Validate your local Gondwana development environment. Pass `--fix` to auto-fix issues. |
-| [`gondwana info`](#gondwana-info) | Show information about the Gondwana project in the current directory. |
-| [`gondwana assets <subcommand>`](#gondwana-assets) | Pack, inspect, and extract Gondwana asset files. |
-| [`gondwana pack <source> <output>`](#gondwana-pack) | Pack a directory of files into an asset bundle (shorthand for `gondwana assets pack`). |
-| [`gondwana new <subcommand>`](#gondwana-new) | Scaffold a new Gondwana project. |
-| [`gondwana templates <subcommand>`](#gondwana-templates) | Manage Gondwana `dotnet new` templates. |
-| [`gondwana run`](#gondwana-run) | Run the desktop build of the project in the current directory. |
-| [`gondwana run blazor`](#gondwana-run-blazor) | Build and run the Blazor WebAssembly project in the browser. |
-| [`gondwana publish <subcommand>`](#gondwana-publish) | Publish a Gondwana project for distribution. |
-| [`gondwana deploy <subcommand>`](#gondwana-deploy) | Deploy a Gondwana project to a distribution target. |
+| [`gondwana help`](#-gondwana-help) | Show a summary of all available commands. |
+| [`gondwana doctor`](#-gondwana-doctor) | Validate your local Gondwana development environment. Pass `--fix` to auto-fix issues. |
+| [`gondwana info`](#-gondwana-info) | Show information about the Gondwana project in the current directory. |
+| [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, and extract Gondwana asset files. |
+| [`gondwana pack <source> <output>`](#-gondwana-pack) | Pack a directory of files into an asset bundle (shorthand for `gondwana assets pack`). |
+| [`gondwana new <subcommand>`](#-gondwana-new) | Scaffold a new Gondwana project. |
+| [`gondwana templates <subcommand>`](#-gondwana-templates) | Manage Gondwana `dotnet new` templates. |
+| [`gondwana run`](#-gondwana-run) | Run the desktop build of the project in the current directory. |
+| [`gondwana run blazor`](#-gondwana-run-blazor) | Build and run the Blazor WebAssembly project in the browser. |
+| [`gondwana publish <subcommand>`](#-gondwana-publish) | Publish a Gondwana project for distribution. |
+| [`gondwana deploy <subcommand>`](#-gondwana-deploy) | Deploy a Gondwana project to a distribution target. |
 
 ---
 
