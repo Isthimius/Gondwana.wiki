@@ -2,6 +2,8 @@ This document explains how a Gondwana game starts, runs, raises events, and shut
 
 This document covers the public runtime events exposed by the core `Gondwana` package and the lifecycle hooks in `Gondwana.Hosting` / `IEnginePlugin` that frame them.
 
+> **Version note:** This page reflects the 2.5.0 hosting refactor, where `GameHostBase` owns the lifecycle order and derived hosts customize behavior through narrower virtual hooks.
+
 ---
 
 ## Contents
@@ -10,7 +12,7 @@ This document covers the public runtime events exposed by the core `Gondwana` pa
 2. [Threading model](#2-threading-model)
 3. [Hosted startup sequence (`GameHostBase.Initialize`)](#3-hosted-startup-sequence-gamehostbaseinitialize)
 4. [Engine initialization sequence (`Engine.Initialize`)](#4-engine-initialization-sequence-engineinitialize)
-5. [Engine start sequence (`Engine.Start` / `StartTimerDriven`)](#5-engine-start-sequence-enginestart--starttimedriven)
+5. [Engine start sequence (`Engine.Start` / `StartTimerDriven`)](#5-engine-start-sequence-enginestart--starttimerdriven)
 6. [What happens every engine cycle](#6-what-happens-every-engine-cycle)
 7. [Render-surface lifecycle](#7-render-surface-lifecycle)
 8. [Shutdown and disposal sequence](#8-shutdown-and-disposal-sequence)
@@ -26,15 +28,21 @@ This document covers the public runtime events exposed by the core `Gondwana` pa
 In a typical hosted game, the runtime sequence is:
 
 1. Your UI creates a `GameHostBase` subclass.
-2. `GameHostBase.Initialize()` configures platform adapters, input, content, scene graph, and the engine.
-3. `Engine.Start(...)` binds the UI dispatcher and starts the main loop.
+2. `GameHostBase.Initialize()` configures logging, platform adapters, input, content, scene graph, scene binding, and the engine.
+3. `GameHostBase` starts the engine using the platform-appropriate engine start path.
 4. The engine repeats **background work** and **foreground/render work** until stopped.
-5. `GameHostBase.Dispose()` stops the engine and disposes the singleton.
+5. `GameHostBase.Dispose()` unhooks events, stops the engine, and disposes the singleton.
 
 Two important rules shape everything else:
 
 - **Normal mode:** `Engine.Start(SynchronizationContext)` runs the main `Cycle()` loop on a background task.
 - **Timer-driven mode:** `Engine.StartTimerDriven(SynchronizationContext)` does not create a background task; the caller must drive the engine by calling `Tick()`.
+
+In 2.5.0, the hosting design is intentionally stricter:
+
+- **Lifecycle orchestration methods** are non-virtual where possible.
+- **Derived games and platform hosts** customize behavior through focused hooks such as `LoadAssets`, `CreateInitialScene`, `OnSceneGraphCreated`, `OnSceneBound`, `StartEngineCore`, and `StopEngineCore`.
+- **Platform hosts** should seal required platform setup overrides and expose safe `OnX` hooks for game-specific extension.
 
 ---
 
@@ -61,14 +69,21 @@ Two important rules shape everything else:
 
 The standard `GameHostBase` flow uses the first case.
 
+### Platform note
+
+Avalonia hosting is desktop-only: Windows, macOS, and Linux. Browser/WASM hosting belongs to Blazor, which uses timer-driven mode and a JavaScript `requestAnimationFrame` loop.
+
 ---
 
 ## 3. Hosted startup sequence (`GameHostBase.Initialize`)
 
-The authoritative host order today is:
+The authoritative host order is:
 
 ```text
 Initialize()
+  → EnsureNotDisposed
+  → EnsureNotInitialized
+  → OnInitializing
   → ConfigureLogging
   → ConfigurePlatform
   → ConfigureInput
@@ -84,29 +99,61 @@ Initialize()
        → CreateSceneGraph
             → CreateInitialScene
             → CreateInitialViews
+       → OnSceneGraphCreated
        → BindScene
+       → OnSceneBound
        → InitializeSceneObjects
             → CreateSprites
             → CreateDirectDrawings
   → InitializeEngine
+  → OnEngineInitialized
   → StartEngine
-       → OnStartEngine
+       → GetSynchronizationContext
+       → StartEngineCore
+  → OnEngineStarted
+  → OnInitialized
 ```
 
 ### What each stage is for
 
 | Stage | Purpose |
 | --- | --- |
+| `OnInitializing` | Optional earliest host hook before configuration begins. |
 | `ConfigureLogging` | Sets engine logging verbosity before runtime work begins. |
-| `ConfigurePlatform` | Wires render surfaces and platform-specific adapters. |
+| `ConfigurePlatform` | Wires render surfaces and platform-specific adapters. Platform host classes should generally seal this and expose narrower hooks. |
 | `ConfigureInput` | Supplies keyboard, mouse, touch, and gamepad adapters/configuration. |
-| `InitializeGameContent` | Loads assets, creates the scene graph, binds the scene, and creates runtime objects. |
+| `InitializeGameContent` | Loads assets, creates the scene graph, binds the scene, and creates runtime objects in fixed order. |
+| `OnSceneGraphCreated` | Runs after `CreateInitialScene` / `CreateInitialViews`, but before the scene is bound. Use this for game-model setup that depends on the scene graph existing. |
+| `BindScene` | Attaches the current scene to the render surface host. Platform hosts normally own this step. |
+| `OnSceneBound` | Runs after binding, but before sprites/direct drawings are created. Use this for setup that needs a bound render surface. |
 | `InitializeEngine` | Loads engine configuration/state and raises engine initialization events. |
-| `StartEngine` | Captures the UI `SynchronizationContext`, starts the engine loop, then calls `OnStartEngine`. |
+| `OnEngineInitialized` | Runs after engine initialization but before the engine loop starts. |
+| `StartEngine` | Captures or creates the required `SynchronizationContext`, then delegates to `StartEngineCore`. |
+| `StartEngineCore` | Platform-specific engine start implementation. Default uses `Engine.Start(syncContext)`. Blazor overrides this for timer-driven mode. |
+| `OnEngineStarted` | Runs after the engine has started. |
+| `OnInitialized` | Runs after the full host initialization sequence completes. |
+
+### Template method rule
+
+`GameHostBase` follows a template-method style:
+
+```text
+Non-virtual orchestration method → virtual hook/core method → continue fixed order
+```
+
+That means derived hosts should not rearrange the lifecycle by overriding broad orchestration methods. Instead, they should use the smallest hook that matches the work:
+
+| Do not override this kind of method | Use one of these hooks instead |
+| --- | --- |
+| `InitializeGameContent` | `LoadAssets`, `CreateInitialScene`, `OnSceneGraphCreated`, `OnSceneBound`, `CreateSprites`, `CreateDirectDrawings` |
+| `LoadContent` | `LoadAssets`, `LoadTilesheets`, `LoadAnimationCycles` |
+| `CreateSceneGraph` | `CreateInitialScene`, `CreateInitialViews`, `OnSceneGraphCreated` |
+| `StartEngine` | `GetSynchronizationContext`, `StartEngineCore`, `OnEngineStarted` |
+| `StopEngine` | `StopEngineCore`, `OnDisposing`, `OnDisposed` |
 
 ### Why the host does content setup before `Engine.Initialize`
 
-This is intentional in the current implementation. A host can construct scenes, views, sprites, and direct drawings before the engine loop starts. `Engine.Initialize()` is the point where engine configuration/state loading and input poller initialization are finalized.
+This is intentional in the current implementation. A host can construct scenes, views, sprites, direct drawings, and other game objects before the engine loop starts. `Engine.Initialize()` is the point where engine configuration/state loading and input poller initialization are finalized.
 
 ---
 
@@ -138,6 +185,16 @@ When `Engine.Initialize(...)` runs, the ordered flow is:
 ---
 
 ## 5. Engine start sequence (`Engine.Start` / `StartTimerDriven`)
+
+`GameHostBase.StartEngine()` is the host-level wrapper. It obtains a synchronization context using `GetSynchronizationContext()` and then calls `StartEngineCore(syncContext)`.
+
+The default `StartEngineCore(syncContext)` calls:
+
+```csharp
+Engine.Instance.Start(syncContext);
+```
+
+Platform hosts may override `StartEngineCore` when the engine must use a different start mechanism. Blazor WebAssembly is the main example: it uses `Engine.StartTimerDriven(syncContext)` and then drives `Engine.Tick()` from JavaScript `requestAnimationFrame`.
 
 ### `Engine.Start(SynchronizationContext)`
 
@@ -259,14 +316,16 @@ A `RenderSurfaceHost<TBackbuffer>` sits between a scene, a `ViewManager`, a back
 
 Typical render-surface flow:
 
-1. A host creates the render surface adapter.
-2. `Bind(scene)` attaches the scene and raises `BindToScene`.
-3. `ViewManager` manages one or more `View` instances.
-4. When a frame is rendered, `RenderSurfaceHost` raises `RenderBackbufferBegin`.
-5. If the scene is clean, it raises `RenderBackbufferNoOp` and returns.
-6. Otherwise it redraws dirty content, raises `RenderBackbufferPostScene` (and invokes
-   `IEnginePlugin.OnPostRenderCanvas` on all plugins), then raises `RenderBackbufferEnd`.
-7. Adapter resize changes raise `RenderSurfaceAdapterBase.Resized`.
+1. A platform host creates or receives the render surface adapter/control/component.
+2. `GameHostBase.CreateSceneGraph()` creates the initial `Scene` and views.
+3. The platform host's `BindScene()` implementation calls `Bind(scene)` on the render surface host.
+4. `Bind(scene)` attaches the scene and raises `BindToScene`.
+5. `GameHostBase.OnSceneBound()` runs after binding.
+6. `ViewManager` manages one or more `View` instances.
+7. When a frame is rendered, `RenderSurfaceHost` raises `RenderBackbufferBegin`.
+8. If the scene is clean, it raises `RenderBackbufferNoOp` and returns.
+9. Otherwise it redraws dirty content, raises `RenderBackbufferPostScene` (and invokes `IEnginePlugin.OnPostRenderCanvas` on all plugins), then raises `RenderBackbufferEnd`.
+10. Adapter resize changes raise `RenderSurfaceAdapterBase.Resized`.
 
 View-related lifecycle signals:
 
@@ -284,12 +343,29 @@ In the standard hosted path, disposal starts at the host:
 
 ```text
 GameHostBase.Dispose()
+  → OnDisposing
   → UnhookEvents
-  → StopEngine
-       → Engine.Stop()
-  → DisposeEngine
-       → Engine.Dispose()
+  → [if engine started]
+       → StopEngine
+            → StopEngineCore
+                 → Engine.Stop()
+  → [if engine initialized]
+       → DisposeEngine
+            → Engine.Dispose()
+  → OnDisposed
 ```
+
+### `StopEngine` and `StopEngineCore`
+
+`GameHostBase.StopEngine()` is non-virtual and owns host bookkeeping. It calls `StopEngineCore()`, then marks the engine as no longer started.
+
+The default `StopEngineCore()` calls:
+
+```csharp
+Engine.Instance.Stop();
+```
+
+Platform hosts may override `StopEngineCore()` for platform-specific shutdown. For example, Blazor stops its JavaScript render loop before calling the base implementation.
 
 ### `Engine.Stop()`
 
@@ -318,7 +394,9 @@ GameHostBase.Dispose()
 
 - `Stop()` does **not** dispose resources.
 - `Dispose()` does **not** restart the singleton; after disposal, treat the engine as finished for the process lifetime.
-- `Disposing` and `Disposed` are only raised for explicit disposal, not the finalizer path.
+- `GameHostBase` does not use a finalizer; explicit disposal is the supported shutdown path.
+- `GameHostBase.OnDisposed()` is the host-level cleanup hook after engine disposal. Use it instead of overriding `Dispose(bool)`.
+- `Disposing` and `Disposed` are only raised for explicit engine disposal, not a finalizer path.
 
 ---
 
@@ -328,15 +406,35 @@ Gondwana exposes lifecycle extension points in three different forms:
 
 | Type | Examples | Use when |
 | --- | --- | --- |
-| Host virtual methods | `ConfigurePlatform`, `LoadAssets`, `CreateSprites`, `OnStartEngine` | You are building a custom `GameHostBase` subclass. |
+| Host virtual hooks | `LoadAssets`, `CreateInitialScene`, `OnSceneGraphCreated`, `OnSceneBound`, `OnEngineStarted` | You are composing one game/host instance. |
+| Host core methods | `StartEngineCore`, `StopEngineCore`, `GetSynchronizationContext` | You are implementing a platform host that must customize a required lifecycle step without changing outer order. |
 | Engine/runtime events | `InitializationComplete`, `BeforeFrameRender`, `SceneLayerAdded`, `KeyDown` | You want subscription-based notifications from runtime objects. |
 | Plugin hooks | `OnInitialize`, `OnPreCycle`, `OnShutdown` | You want engine-wide cross-cutting behavior without wiring many event subscriptions. |
 
 A good rule of thumb:
 
-- Use **host overrides** for one-time composition/setup.
+- Use **host hooks** for one-time composition/setup.
+- Use **host core methods** for platform-specific lifecycle mechanics.
 - Use **engine events** for object-specific runtime reactions.
 - Use **plugins** for engine-wide instrumentation or framework extensions.
+
+### Platform host convention
+
+Platform-specific host base classes should generally seal their required overrides and expose smaller hooks:
+
+```csharp
+protected sealed override void ConfigureKeyboard()
+{
+    Engine.InitializePlatformKeyboardAdapter(RenderSurface);
+    OnKeyboardAdapterInitialized();
+}
+
+protected virtual void OnKeyboardAdapterInitialized()
+{
+}
+```
+
+This prevents derived game hosts from accidentally skipping required adapter setup while still giving them a safe extension point.
 
 ---
 
@@ -448,11 +546,30 @@ The tables below group the public runtime events exposed by the core `Gondwana` 
 
 | You want to... | Use |
 | --- | --- |
-| Run one-time setup before the engine starts | `GameHostBase` overrides |
+| Run one-time setup before anything else in the host lifecycle | `OnInitializing` |
+| Configure platform adapters in a platform host | `ConfigurePlatform`, usually sealed in the platform host base |
+| Add extra setup after a platform adapter is initialized | Platform-specific hooks such as `OnKeyboardAdapterInitialized` / `OnMouseAdapterInitialized` |
+| Load standalone assets | `LoadAssets` |
+| Load tilesheets | `LoadTilesheets` |
+| Load animation cycle definitions | `LoadAnimationCycles` |
+| Create the initial scene | `CreateInitialScene` |
+| Create initial views/cameras/viewports | `CreateInitialViews` |
+| Run setup after the scene graph exists but before binding | `OnSceneGraphCreated` |
+| Bind a scene to a platform render surface | `BindScene`, normally implemented by the platform host |
+| Run setup after the scene is bound | `OnSceneBound` |
+| Create sprites | `CreateSprites` |
+| Create direct drawings / overlays | `CreateDirectDrawings` |
+| Customize how the engine starts for a platform | `StartEngineCore` |
+| Customize how the engine stops for a platform | `StopEngineCore` |
+| Run work immediately after the engine starts | `OnEngineStarted` |
+| Run work after full host initialization | `OnInitialized` |
+| Unhook event subscriptions before engine disposal | `UnhookEvents` |
+| Run cleanup before host disposal work starts | `OnDisposing` |
+| Run cleanup after host disposal work completes | `OnDisposed` |
 | Observe engine initialization completion | `Engine.InitializationComplete` |
 | Run logic every cycle, even if a frame is skipped | `BeforeBackgroundTasksExecute` / `AfterBackgroundTasksExecute` or plugin cycle hooks |
 | Run logic only when a frame is actually rendered | `BeforeFrameRender` / `AfterFrameRender` |
-| Draw post-scene effects onto a specific surface's canvas (overlays, color grading, etc.) | `RenderSurfaceHost.RenderBackbufferPostScene` |
+| Draw post-scene effects onto a specific surface's canvas | `RenderSurfaceHost.RenderBackbufferPostScene` |
 | Draw post-scene effects onto every surface's canvas from a plugin | `IEnginePlugin.OnPostRenderCanvas` |
 | React to keyboard/mouse/touch/gamepad input | Input poller events |
 | Track scene/view/render-surface composition changes | Scene / `ViewManager` / render-surface events |
@@ -468,9 +585,20 @@ If you remember only one diagram, make it this one:
 ```text
 UI Thread
   └─ GameHostBase.Initialize()
+       ├─ OnInitializing
        ├─ platform/input/content composition
+       │    ├─ LoadContent
+       │    ├─ CreateSceneGraph
+       │    ├─ OnSceneGraphCreated
+       │    ├─ BindScene
+       │    ├─ OnSceneBound
+       │    └─ InitializeSceneObjects
        ├─ Engine.Initialize()
-       └─ Engine.Start()
+       ├─ OnEngineInitialized
+       ├─ StartEngine
+       │    └─ StartEngineCore
+       ├─ OnEngineStarted
+       └─ OnInitialized
 
 Engine Thread (normal mode)
   └─ Cycle()
@@ -483,6 +611,12 @@ Engine Thread (normal mode)
        ├─ optional CPS sample
        └─ plugins post-cycle
 
+Browser / WASM Timer-Driven Mode
+  └─ JavaScript requestAnimationFrame
+       └─ BlazorGameHost.OnAnimationFrame()
+            └─ Engine.Tick()
+                 └─ Cycle()
+
 GL Thread (GPU surfaces only)
   └─ PaintSurface (driven by SKGLControl)
        ├─ GlRenderAndSnapshot
@@ -492,8 +626,11 @@ GL Thread (GPU surfaces only)
 
 Shutdown
   └─ GameHostBase.Dispose()
-       ├─ Engine.Stop()
-       └─ Engine.Dispose()
+       ├─ OnDisposing
+       ├─ UnhookEvents
+       ├─ StopEngine → StopEngineCore
+       ├─ DisposeEngine
+       └─ OnDisposed
 ```
 
 That is the Gondwana lifecycle in practice: **host composes**, **engine cycles**, **events signal phase changes**, and **disposal shuts the whole graph down in order**.
