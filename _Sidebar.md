@@ -2,7 +2,7 @@
 
 ### Introduction
 - [[Home]]
-- [[Make Your First Game in 15 Minutes]]
+- [[Make Your First Game in 1 Hour with Gondwana]]
 - [[Engine Architecture Overview]]
 - [[Gondwana Engine Lifecycle]]
 - [[Gondwana CLI Cheatsheet]]
