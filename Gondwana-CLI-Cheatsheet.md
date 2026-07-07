@@ -33,14 +33,13 @@ After installation the `gondwana` command is available in any terminal.
 | [`gondwana help`](#-gondwana-help) | Show a summary of all available commands. |
 | [`gondwana doctor`](#-gondwana-doctor) | Validate your local Gondwana development environment. Pass `--fix` to auto-fix issues. |
 | [`gondwana info`](#-gondwana-info) | Show information about the Gondwana project in the current directory. |
-| [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, and extract Gondwana asset files. |
+| [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, extract, and generate keys for Gondwana asset files. |
 | [`gondwana pack <source> <output>`](#-gondwana-pack) | Pack a directory of files into an asset bundle (shorthand for `gondwana assets pack`). |
-| [`gondwana new <subcommand>`](#-gondwana-new) | Scaffold a new Gondwana project. |
+| [`gondwana new <winforms|avalonia|blazor> <name>`](#-gondwana-new) | Scaffold a new WinForms, Avalonia, or Blazor WebAssembly Gondwana project. |
+| [`gondwana run [<subcommand>]`](#-gondwana-run) | Run the desktop project by default, or run a supported subcommand such as `blazor`. |
+| [`gondwana publish [<subcommand>]`](#-gondwana-publish) | Publish the desktop project by default, or publish a supported target such as `blazor` or `itch`. |
+| [`gondwana deploy [<subcommand>]`](#-gondwana-deploy) | Deploy the Blazor/WebAssembly project by default, or deploy a supported target such as `itch`. |
 | [`gondwana templates <subcommand>`](#-gondwana-templates) | Manage Gondwana `dotnet new` templates. |
-| [`gondwana run`](#-gondwana-run) | Run the desktop build of the project in the current directory. |
-| [`gondwana run blazor`](#-gondwana-run-blazor) | Build and run the Blazor WebAssembly project in the browser. |
-| [`gondwana publish <subcommand>`](#-gondwana-publish) | Publish a Gondwana project for distribution. |
-| [`gondwana deploy <subcommand>`](#-gondwana-deploy) | Deploy a Gondwana project to a distribution target. |
 
 ---
 
@@ -104,7 +103,7 @@ Reads the `.csproj` in the current directory and prints project metadata (name, 
 | `--recurse` | `-r` | `true` | Recurse into subdirectories. |
 | `--append` | `-a` | `false` | Append to an existing bundle instead of overwriting it. By default the output file is deleted first so no stale entries survive a re-run. |
 | `--type-map <file>` | `-m` | *(built-in defaults)* | Path to a JSON file that maps asset types to file extensions. Optional. Resolution order: this flag → `gondwana-asset-types.json` in CWD → `gondwana-asset-types.json` next to the executable → built-in defaults. |
-| `--password <pass>` | `-p` | *(none)* | Password-protect the bundle. Required when `--encrypt` is used. |
+| `--password <value>` | `-p` | *(none)* | Password-protect the bundle. Required when `--encrypt` is used. |
 | `--encrypt` | `-e` | `false` | Encrypt the bundle using AES-256. Requires `--password`. |
 
 **Examples**
@@ -124,7 +123,7 @@ gondwana assets pack ./Assets ./game.assets --password secret --encrypt
 |---|---|---|
 | `<file>` | | **Required.** Path to the asset bundle to inspect. |
 | `--type <name>` | `-t` | Filter output to assets of the specified type (e.g. `Image`, `Audio`, `Video`, `Font`, `Cursor`, `Svg`, `Misc`). |
-| `--password <pass>` | `-p` | Password required to open a password-protected or encrypted bundle. |
+| `--password <value>` | `-p` | Password required to open a password-protected or encrypted bundle. |
 
 **Example**
 ```
@@ -143,7 +142,7 @@ gondwana assets list ./game.assets --password secret
 | `<output>` | | | **Required.** Directory to extract assets into. Created automatically if it does not exist. |
 | `--type <name>` | `-t` | *(all)* | Extract only assets of the specified type (e.g. `Image`, `Audio`). |
 | `--overwrite` | | `false` | Overwrite existing files in the output directory. |
-| `--password <pass>` | `-p` | *(none)* | Password required to open a password-protected or encrypted bundle. |
+| `--password <value>` | `-p` | *(none)* | Password required to open a password-protected or encrypted bundle. |
 
 **Example**
 ```
@@ -164,8 +163,8 @@ Generates a C# `public static class` containing one `public const string` per as
 | `--output <file>` | `-o` | *(stdout)* | Output `.cs` file path. Prints to stdout if omitted. The destination directory is created automatically if it does not exist. |
 | `--namespace <ns>` | `-n` | *(none)* | C# namespace for the generated class. |
 | `--class <name>` | `-c` | `AssetKeys` | C# class name. |
-| `--password <pass>` | `-p` | *(none)* | Password required to open a password-protected or encrypted bundle. |
-| `--include-loader` | `-l` | `false` | Also emit a `Load(string? password = null)` static method that calls `AssetsFile.LoadOrCreate` using the bundle file name (resolved relative to the app's working directory). |
+| `--password <value>` | `-p` | *(none)* | Password required to open a password-protected or encrypted bundle. |
+| `--include-loader` | `-l` | `false` | Add a `Load(string? password = null)` static method that instantiates an `AssetsFile` for the bundle. |
 
 **Examples**
 ```
@@ -322,10 +321,11 @@ Equivalent to `dotnet run --project <path> -c <configuration>`. The Blazor dev s
 | Subcommand | Description |
 |---|---|
 | *(default)* | Publish the desktop build of the current project. |
+| `desktop` | Publish the desktop build of the current project. |
 | `blazor` | Publish the current Blazor WebAssembly project for browser deployment. |
 | `itch` | Package a browser/WASM AppBundle as an itch.io-ready zip. |
 
-### `gondwana publish` (desktop)
+### `gondwana publish` / `gondwana publish desktop` (desktop default)
 
 Publishes the desktop build of the project in the current directory.
 
@@ -410,7 +410,7 @@ On success, the command prints the zip path as a plain line.
 | `blazor` | Deploy a Blazor WebAssembly publish output to a static web host. |
 | `itch` | Deploy a browser/WASM build to itch.io via `butler`. |
 
-### `gondwana deploy` / `gondwana deploy blazor`
+### `gondwana deploy` / `gondwana deploy blazor` (default)
 
 Deploys the project for browser/WASM to a static web host.
 
