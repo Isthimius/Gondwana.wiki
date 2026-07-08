@@ -2,15 +2,4 @@
 # This .gitignore file was automatically created by Microsoft(R) Visual Studio.
 ################################################################################
 
-/.vs/Gondwana.wiki/CopilotIndices/17.14.1686.8233/CodeChunks.db
-/.vs/Gondwana.wiki/CopilotIndices/17.14.1686.8233/CodeChunks.db-shm
-/.vs/Gondwana.wiki/CopilotIndices/17.14.1686.8233/CodeChunks.db-wal
-/.vs/Gondwana.wiki/CopilotIndices/17.14.1686.8233/SemanticSymbols.db
-/.vs/Gondwana.wiki/CopilotIndices/17.14.1686.8233/SemanticSymbols.db-shm
-/.vs/Gondwana.wiki/CopilotIndices/17.14.1686.8233/SemanticSymbols.db-wal
-/.vs/Gondwana.wiki/FileContentIndex/301aa28b-4243-488e-a031-a0c86c703c90.vsidx
-/.vs/Gondwana.wiki/FileContentIndex/71f5da1e-fdea-49d2-8f5b-a8535c935321.vsidx
-/.vs/Gondwana.wiki/v17/.wsuo
-/.vs/Gondwana.wiki/v17/DocumentLayout.json
-/.vs/slnx.sqlite
-/.vs/VSWorkspaceState.json
+.vs/
