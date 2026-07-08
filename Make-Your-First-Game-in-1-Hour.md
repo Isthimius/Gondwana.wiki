@@ -208,7 +208,7 @@ Legend:
 
 Initialize()
   → OnInitializing                     virtual]
-  → ConfigureLogging                   🔒sealed
+  → ConfigureLogging                   :lock: sealed
   → ConfigurePlatform                  [sealed]
         → OnConfigurePlatform          [virtual]
   → ConfigureInput                     [sealed]
