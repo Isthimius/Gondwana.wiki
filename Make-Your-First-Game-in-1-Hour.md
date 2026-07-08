@@ -512,9 +512,9 @@ WinFormGpuRenderSurfaceControl
   → GPU-backed Skia surface
 ```
 
-The gameplay model is the same for either the GPU backbuffer path or the Bitamap backbuffer path: scenes contain layers, layers contain tiles/sprites, and input changes game state. The difference is presentation: this guide renders through the GPU-backed surface rather than the bitmap render surface.
+The gameplay model is the same whether Gondwana is using the GPU backbuffer path or the bitmap backbuffer path: scenes contain layers, layers contain tiles and sprites, and input changes game state. The difference is presentation. This guide renders through the GPU-backed surface, but the game code itself would look the same when using a bitmap render surface.
 
-On bitmap backbuffers, Gondwana's dirty-region queue is used to optimize framerate, since the process is CPU-bound. On the GPU path, however, the important first-game lesson is simpler: build the scene, move the sprite, let the GPU-backed host present it.
+On bitmap backbuffers, Gondwana’s dirty-region queue helps optimize presentation because that path is CPU-bound. On the GPU path, presentation is handed off to the GPU-backed Skia surface. Either way, the first-game developer experience is the same: build the scene, move the sprite, and let the selected host present the frame.
 
 ---
 
@@ -522,4 +522,3 @@ On bitmap backbuffers, Gondwana's dirty-region queue is used to optimize framera
 
 - **Engine Architecture Overview** — [GitHub Wiki](https://github.com/Isthimius/Gondwana/wiki/Engine-Architecture-Overview)
 - **API reference** — https://isthimius.github.io/Gondwana/
-- **Wiki guides** — https://github.com/Isthimius/Gondwana/wiki
