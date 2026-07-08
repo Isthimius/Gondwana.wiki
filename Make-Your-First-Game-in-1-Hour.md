@@ -1,4 +1,8 @@
-This guide walks you through building a small but complete desktop game using the Gondwana engine. By the end you will have a running WinForms window, a sprite on a grid, and keyboard-driven movement — all the pieces you need to start building something real.
+# Make Your First Game in 15 Minutes
+
+This guide walks you through building a small but complete desktop game using the Gondwana engine. By the end, you will have a running WinForms window, a sprite on a grid, and keyboard-driven movement — all the pieces you need to start building something real.
+
+This version uses the **Gondwana CLI** and the **WinForms GPU backbuffer path**.
 
 The completed example mirrors the structure of the **Spot** demo included in this repository (`Demos/Spot/`). Spot is a good next read once you finish this guide.
 
@@ -8,8 +12,13 @@ The completed example mirrors the structure of the **Spot** demo included in thi
 
 - [What You'll Build](#what-youll-build)
 - [Prerequisites](#prerequisites)
-- [Method A — Manual setup](#method-a--manual-setup)
-- [Method B — Using the Gondwana CLI](#method-b--using-the-gondwana-cli)
+- [Step 1 — Install the Gondwana CLI and templates](#step-1--install-the-gondwana-cli-and-templates)
+- [Step 2 — Scaffold a GPU-backed WinForms project](#step-2--scaffold-a-gpu-backed-winforms-project)
+- [Step 3 — Add your sprite](#step-3--add-your-sprite)
+- [Step 4 — Confirm the generated GPU host](#step-4--confirm-the-generated-gpu-host)
+- [Step 5 — Understand the host lifecycle](#step-5--understand-the-host-lifecycle)
+- [Step 6 — Fill in `GameHost.cs`](#step-6--fill-in-gamehostcs)
+- [Step 7 — Run it](#step-7--run-it)
 - [What the Spot Demo adds](#what-the-spot-demo-adds)
 - [Key mental model](#key-mental-model)
 - [Further reading](#further-reading)
@@ -24,13 +33,14 @@ Concepts covered:
 
 | Concept | Where it shows up |
 |---|---|
-| Project & NuGet setup | Steps 1–2 |
-| `GameHostBase` lifecycle | Steps 3–4 |
-| Tilesheets & sprites | Step 5 |
-| Scene & scene layer | Step 6 |
-| Keyboard input | Step 7 |
-| Scripted (animated) movement | Step 7 |
-| Clean shutdown | Step 8 |
+| Project scaffolding | `gondwana new winforms` |
+| GPU render path | `--backbuffer gpu` |
+| `GameHostBase` lifecycle | Generated host override methods |
+| Tilesheets & sprites | `LoadTilesheets` and `CreateSprites` |
+| Scene & scene layer | `CreateInitialScene` |
+| Keyboard input | `OnKeyboardAdapterInitialized` and `OnKeyDown` |
+| Scripted movement | `MoveTo` and `ScriptedMovementStopped` |
+| Clean shutdown | Generated `GameWindow.cs` |
 
 ---
 
@@ -38,32 +48,85 @@ Concepts covered:
 
 - .NET 8 SDK
 - Visual Studio 2022 **or** the .NET CLI
-- A square PNG image for your sprite (64×64 px is a good size — you can borrow `bubble-blue.png` from `Demos/Spot/assets/`)
+- A square PNG image for your sprite
+  - 64×64 px is a good size
+  - You can borrow `bubble-blue.png` from `Demos/Spot/assets/`
 
 ---
 
-## Method A — Manual setup
+## Step 1 — Install the Gondwana CLI and templates
 
-<details>
-<summary>Click to expand</summary>
-
-### Step 1 — Create the project (2 min)
+Install the CLI as a .NET global tool:
 
 ```bash
-dotnet new winforms -n Wanderer -f net8.0-windows
+dotnet tool install --global Gondwana.Cli
+```
+
+Install the Gondwana project templates:
+
+```bash
+gondwana templates install
+```
+
+> You only need to do this once per machine. If the CLI is already installed, use `dotnet tool update --global Gondwana.Cli` when you want the latest version.
+
+---
+
+## Step 2 — Scaffold a GPU-backed WinForms project
+
+Create a new WinForms Gondwana project using the GPU backbuffer:
+
+```bash
+gondwana new winforms Wanderer --backbuffer gpu
 cd Wanderer
 ```
 
-Add the Gondwana packages:
+You can also use the short option:
 
 ```bash
-dotnet add package Gondwana
-dotnet add package Gondwana.Hosting
-dotnet add package Gondwana.WinForms
-dotnet add package Gondwana.WinForms.Hosting
+gondwana new winforms Wanderer -b gpu
+cd Wanderer
 ```
 
-Copy your sprite PNG into an `assets\` subfolder and mark it as content in `Wanderer.csproj`:
+The CLI creates the startup shell for you:
+
+| File | What it contains |
+|---|---|
+| `Wanderer.csproj` | Gondwana package references and asset content examples |
+| `Program.cs` | Standard `[STAThread]` WinForms entry point |
+| `GameWindow.cs` | WinForms window and render surface wiring |
+| `GameHost.cs` | Your generated `WandererGameHost` class with override stubs |
+| `assets/README.txt` | Notes for adding game assets |
+
+Because this guide uses `--backbuffer gpu`, the generated host should use:
+
+```csharp
+internal sealed class WandererGameHost : WinFormsGpuGameHost
+{
+    internal WandererGameHost(WinFormGpuRenderSurfaceControl renderSurface)
+        : base(renderSurface) { }
+}
+```
+
+If your generated host instead uses `WinFormsGameHost` and `WinFormBitmapRenderSurfaceControl`, you generated the bitmap path. Re-run the scaffold command with:
+
+```bash
+gondwana new winforms Wanderer --backbuffer gpu
+```
+
+---
+
+## Step 3 — Add your sprite
+
+Copy your PNG into the `assets\` subfolder.
+
+For this guide, the sprite is named:
+
+```text
+assets\bubble-blue.png
+```
+
+Then make sure the file is included as content in `Wanderer.csproj`:
 
 ```xml
 <ItemGroup>
@@ -73,118 +136,121 @@ Copy your sprite PNG into an `assets\` subfolder and mark it as content in `Wand
 </ItemGroup>
 ```
 
+> The generated `.csproj` may already include a commented-out content example. Use that pattern.
+
 ---
 
-### Step 2 — Wire up the entry point (1 min)
+## Step 4 — Confirm the generated GPU host
 
-Replace the generated `Program.cs` with the standard WinForms startup pattern:
+Open `GameHost.cs`.
+
+The updated WinForms template gives you a host with many override stubs already in place. For the GPU path, the important part is the base class and constructor:
 
 ```csharp
-using System;
-using System.Windows.Forms;
-
-namespace Wanderer;
-
-internal static class Program
+internal sealed class WandererGameHost : WinFormsGpuGameHost
 {
-    [STAThread]
-    private static void Main()
-    {
-        Application.EnableVisualStyles();
-        Application.SetCompatibleTextRenderingDefault(false);
-        Application.Run(new GameWindow());
-    }
+    internal WandererGameHost(WinFormGpuRenderSurfaceControl renderSurface)
+        : base(renderSurface) { }
+```
+
+That is the GPU path.
+
+You should also see override stubs similar to these:
+
+```csharp
+protected override void LoadTilesheets()
+{
+}
+
+protected override Scene CreateInitialScene()
+{
+    return Scene.Empty;
+}
+
+protected override void CreateSprites()
+{
+}
+
+protected override void OnKeyboardAdapterInitialized()
+{
+}
+
+protected override void UnhookEvents()
+{
 }
 ```
 
----
-
-### Step 3 — Create the game window (2 min)
-
-`GameWindow` is a plain `Form`. Its only job is to own the render surface control and hand it to the game host at the right moment in the form's lifecycle.
-
-```csharp
-using System;
-using System.Windows.Forms;
-using Microsoft.Extensions.Logging;
-
-namespace Wanderer;
-
-internal sealed class GameWindow : Form
-{
-    // WinFormBitmapRenderSurfaceControl is the SkiaSharp-backed render control
-    // provided by Gondwana.WinForms.  Add it in the designer or create it here.
-    private readonly Gondwana.WinForms.Rendering.WinFormBitmapRenderSurfaceControl _renderSurface = new();
-    private WandererGameHost? _host;
-
-    internal GameWindow()
-    {
-        this.Text          = "Wanderer";
-        this.ClientSize    = new System.Drawing.Size(640, 640);
-        this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
-        this.StartPosition = FormStartPosition.CenterScreen;
-        this.MinimizeBox   = false;
-        this.MaximizeBox   = false;
-
-        _renderSurface.Dock = DockStyle.Fill;
-        Controls.Add(_renderSurface);
-    }
-
-    // Create the host once the form and all controls exist.
-    protected override void OnLoad(EventArgs e)
-    {
-        base.OnLoad(e);
-        _host = new WandererGameHost(_renderSurface);
-    }
-
-    // Initialize AFTER the form is visible — this provides a valid
-    // SynchronizationContext which the engine requires.
-    protected override void OnShown(EventArgs e)
-    {
-        base.OnShown(e);
-        _host!.Initialize(logLevel: LogLevel.Warning);
-    }
-
-    protected override void OnFormClosed(FormClosedEventArgs e)
-    {
-        _host?.Dispose();
-        _host = null;
-        base.OnFormClosed(e);
-    }
-}
-```
-
-> **Why OnShown?**  
-> `Initialize` calls `Engine.Start`, which needs `SynchronizationContext.Current`. That context is only guaranteed to be set once the message loop is running, which is after `OnShown`.
+Those are the main hooks this guide will fill in.
 
 ---
 
-### Step 4 — Understand the host lifecycle
+## Step 5 — Understand the host lifecycle
 
-`WandererGameHost` will subclass `WinFormsGameHost`. The full call sequence when `Initialize()` is called is:
+The generated `GameWindow.cs` handles the WinForms lifecycle for you.
 
+At a high level:
+
+```text
+OnLoad
+  → create the game host
+
+OnShown
+  → initialize the game host
+
+OnFormClosed
+  → dispose the game host
 ```
+
+When the host initializes, the useful sequence is:
+
+```text
 Initialize()
+  → OnInitializing
   → ConfigureLogging
-  → ConfigurePlatform          ← wired by WinFormsGameHost for you
+  → ConfigurePlatform
+        → OnConfigurePlatform
   → ConfigureInput
-        → ConfigureKeyboard     ← you override this
+        → OnKeyboardAdapterInitialized
+        → OnMouseAdapterInitialized
+        → OnGamepadManagerInitialized
+        → OnTouchAdapterInitialized
   → LoadContent
         → LoadAssets
-        → LoadTilesheets        ← you override this
-  → CreateSceneGraph           ← you override this
+        → LoadTilesheets
+        → LoadAnimationCycles
+  → CreateInitialScene
+  → CreateInitialViews
+  → OnSceneGraphCreated
+  → BindScene
+        → OnSceneBound
   → InitializeSceneObjects
-        → CreateDirectDrawings  ← optional overlay HUD
+        → CreateSprites
+        → CreateDirectDrawings
   → InitializeEngine
+        → OnEngineInitialized
   → StartEngine
-        → OnStartEngine         ← optional post-start hook
+        → OnEngineStarted
+  → OnInitialized
 ```
 
-You only need to override the methods you care about. Everything else has a safe no-op default.
+For this first game, you only need to fill in a few game-specific methods:
+
+- `LoadTilesheets`
+- `CreateInitialScene`
+- `CreateSprites`
+- `OnKeyboardAdapterInitialized`
+- `UnhookEvents`
+- the movement handlers
+
+Everything else can stay empty. Empty override stubs are not moral failures. They are future parking spaces.
 
 ---
 
-### Step 5 — Load the tilesheet and create a sprite (3 min)
+## Step 6 — Fill in `GameHost.cs`
+
+Open `GameHost.cs`.
+
+The scaffolded file already includes several `using` statements. Add any of these that are missing:
 
 ```csharp
 using System.Drawing;
@@ -199,249 +265,9 @@ using Gondwana.Scenes;
 using Gondwana.WinForms.Hosting;
 using Gondwana.WinForms.Input.Keyboard;
 using Gondwana.WinForms.Rendering;
-
-namespace Wanderer;
-
-internal sealed class WandererGameHost : WinFormsGameHost
-{
-    // --- grid dimensions ---
-    private const int Columns = 8;
-    private const int Rows    = 8;
-    private const int CellPx  = 64;   // pixel size of one grid cell
-
-    // --- runtime state ---
-    private Tilesheet _bubbleTilesheet = null!;
-    private Sprite    _sprite          = null!;
-    private int       _gridX           = 0;   // current sprite column
-    private int       _gridY           = 0;   // current sprite row
-    private bool      _isMoving        = false;
-
-    internal WandererGameHost(WinFormBitmapRenderSurfaceControl renderSurface)
-        : base(renderSurface) { }
-
-    // ── Step 5a: load the tilesheet ──────────────────────────────────────
-    protected override void LoadTilesheets()
-    {
-        // A Tilesheet is an image atlas.  TileSize tells Gondwana how large
-        // one frame is.  A single-frame image is the simplest possible case.
-        _bubbleTilesheet = new Tilesheet("bubble", @"assets\bubble-blue.png");
-        _bubbleTilesheet.TileSize = new Size(92, 96); // adjust to match your PNG
-    }
 ```
 
----
-
-### Step 6 — Build the scene and place the sprite (3 min)
-
-```csharp
-    // ── Step 6a: create the scene ─────────────────────────────────────────
-    protected override Scene CreateInitialScene()
-    {
-        var scene = new Scene();
-
-        // AddLayer(columns, rows, tileWidth, tileHeight, zOrder, parallax, coordinateSystem)
-        scene.AddLayer(
-            columnCount:      Columns,
-            rowCount:         Rows,
-            width:            CellPx,
-            height:           CellPx,
-            zOrder:           10,
-            parallax:         1f,
-            coordinateSystem: Gondwana.Drawing.Coordinates.CoordinateSystemTypes.Orthogonal);
-
-        scene[0].ShowGridLines = true;   // helpful while building
-        return scene;
-    }
-
-    // ── Step 6b: place the sprite ─────────────────────────────────────────
-    protected override void CreateSceneGraph()
-    {
-        base.CreateSceneGraph(); // sets this.Scene
-
-        var layer = Scene![0];
-
-        // Frame = (tilesheet, column, row) into the atlas.
-        // Column 0, Row 0 is the first (and here only) frame.
-        var frame = new Frame(_bubbleTilesheet, 0, 0);
-
-        _sprite = SpriteManager.Instance.CreateSprite(layer, frame);
-        _sprite.SetPosition(new(_gridX, _gridY));
-        _sprite.RenderSize = new Size(56, 56);   // slightly smaller than the cell
-        _sprite.VertAlign  = VerticalAlignment.Middle;
-        _sprite.Visible    = true;
-    }
-```
-
----
-
-### Step 7 — Move the sprite with arrow keys (3 min)
-
-Gondwana's keyboard adapter fires events on the engine thread. Override `OnKeyboardAdapterInitialized` to subscribe **after** the adapter is ready, and explicitly tell it which keys to watch.
-
-```csharp
-    // ── Step 7a: subscribe to keyboard events ─────────────────────────────
-    protected override void OnKeyboardAdapterInitialized()
-    {
-        if (Engine.Input.KeyboardEventPoller is null)
-            return;
-
-        Engine.Input.KeyboardEventPoller.KeyDown += OnKeyDown;
-
-        // Register every key you want to receive events for.
-        Engine.Input.KeyboardEventPoller.StartMonitoringKey((int)Keys.Left);
-        Engine.Input.KeyboardEventPoller.StartMonitoringKey((int)Keys.Right);
-        Engine.Input.KeyboardEventPoller.StartMonitoringKey((int)Keys.Up);
-        Engine.Input.KeyboardEventPoller.StartMonitoringKey((int)Keys.Down);
-    }
-
-    protected override void UnhookEvents()
-    {
-        if (Engine.Input.KeyboardEventPoller is not null)
-            Engine.Input.KeyboardEventPoller.KeyDown -= OnKeyDown;
-    }
-
-    // ── Step 7b: handle key presses ───────────────────────────────────────
-    private void OnKeyDown(KeyDownEventArgs args)
-    {
-        // Only act on the initial press, not auto-repeat.
-        if (args.KeyAction != KeyAction.Pressed)
-            return;
-
-        // Block input while a move animation is in progress.
-        if (_isMoving)
-            return;
-
-        var key = WinFormsKeyboardAdapter.GetKeyFromString(args.KeyConfig.Key);
-
-        int newX = _gridX;
-        int newY = _gridY;
-
-        switch (key)
-        {
-            case Keys.Left:  newX--; break;
-            case Keys.Right: newX++; break;
-            case Keys.Up:    newY--; break;
-            case Keys.Down:  newY++; break;
-            default: return;
-        }
-
-        // Clamp to the grid.
-        if (newX < 0 || newX >= Columns || newY < 0 || newY >= Rows)
-            return;
-
-        _gridX    = newX;
-        _gridY    = newY;
-        _isMoving = true;
-
-        // MoveTo(destination, durationSeconds, easing, delaySeconds)
-        _sprite.Movement.ScriptedMovementStopped += OnMovementStopped;
-        _sprite.Movement.MoveTo(
-            new(_gridX, _gridY),
-            0.15f,
-            EasingKind.SmootherStep,
-            0f);
-    }
-
-    private void OnMovementStopped(Gondwana.Movement.Scripted.ScriptedMovement _)
-    {
-        _sprite.Movement.ScriptedMovementStopped -= OnMovementStopped;
-        _isMoving = false;
-    }
-}  // end of WandererGameHost
-```
-
----
-
-### Step 8 — Run it
-
-```bash
-dotnet run
-```
-
-You should see an 8×8 grid with a bubble in the top-left corner. Arrow keys glide it across the grid.
-
-> **Tip:** press `F5` in Visual Studio to get a debugger-attached run. Gondwana logs at `LogLevel.Warning` by default; bump it to `LogLevel.Debug` in `Initialize()` to see per-frame event output.
-
-</details>
-
----
-
-## Method B — Using the Gondwana CLI
-
-<details>
-<summary>Click to expand</summary>
-
-The Gondwana CLI scaffolds the boilerplate for you — no manual NuGet installs or hand-written `Program.cs` / `GameWindow.cs`. You write only the game-specific logic.
-
-**Prerequisite:** install the CLI and templates once:
-
-```bash
-dotnet tool install --global Gondwana.Cli
-gondwana templates install
-```
-
----
-
-### Step 1 — Scaffold the project (1 min)
-
-```bash
-gondwana new winforms Wanderer
-cd Wanderer
-```
-
-The CLI creates:
-
-| File | What it contains |
-|---|---|
-| `Wanderer.csproj` | All four Gondwana NuGet packages pre-referenced, plus a commented `<Content>` example for assets |
-| `Program.cs` | Standard `[STAThread]` WinForms entry point |
-| `GameWindow.cs` | `Form` with render surface wired to the host lifecycle |
-| `GameHost.cs` | `WandererGameHost : WinFormsGameHost` with stub override methods ready to fill in |
-| `assets/README.txt` | Instructions for adding sprite files |
-
----
-
-### Step 2 — Add your sprite (1 min)
-
-Copy your PNG into the `assets\` subfolder, then uncomment (or add) the `<Content>` block in `Wanderer.csproj`:
-
-```xml
-<ItemGroup>
-  <Content Include="assets\bubble-blue.png">
-    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-  </Content>
-</ItemGroup>
-```
-
-> The `.csproj` already has a commented-out example for exactly this.
-
----
-
-### Step 3 — Understand the host lifecycle
-
-`GameWindow.cs` is already wired correctly (`OnLoad` → `OnShown` → `OnFormClosed`). `WandererGameHost.Initialize()` runs this sequence:
-
-```
-Initialize()
-  → ConfigureLogging
-  → ConfigurePlatform
-  → ConfigureInput
-  → LoadContent
-  → CreateSceneGraph
-  → InitializeSceneObjects
-  → InitializeEngine
-  → StartEngine
-```
-
-No edits are required here unless you want custom startup behavior.
-
----
-
-### Steps 4–7 — Fill in `GameHost.cs`
-
-Open `GameHost.cs`. The scaffolded `WandererGameHost` already has the right base class and empty overrides — add the field declarations and fill in each method below.
-
-Add these fields at the top of the class:
+Then add these fields near the top of the class:
 
 ```csharp
 private const int Columns = 8;
@@ -455,47 +281,82 @@ private int       _gridY           = 0;
 private bool      _isMoving        = false;
 ```
 
-Then fill in the overrides:
+---
 
-**`LoadTilesheets`**:
+### Step 6a — Load the tilesheet
+
+A `Tilesheet` is an image atlas. `TileSize` tells Gondwana how large one frame is. A single-frame image is the simplest possible case.
+
+Fill in `LoadTilesheets`:
+
 ```csharp
 protected override void LoadTilesheets()
 {
     _bubbleTilesheet = new Tilesheet("bubble", @"assets\bubble-blue.png");
-    _bubbleTilesheet.TileSize = new System.Drawing.Size(92, 96);
+    _bubbleTilesheet.TileSize = new Size(64, 64);
 }
 ```
 
-**`CreateInitialScene`**:
+If you use a different sprite size, change `TileSize` to match your PNG.
+
+---
+
+### Step 6b — Build the scene
+
+Fill in `CreateInitialScene`:
+
 ```csharp
 protected override Scene CreateInitialScene()
 {
     var scene = new Scene();
+
     scene.AddLayer(
-        columnCount: Columns, rowCount: Rows,
-        width: CellPx, height: CellPx,
-        zOrder: 10, parallax: 1f,
-        coordinateSystem: Gondwana.Drawing.Coordinates.CoordinateSystemTypes.Orthogonal);
+        columnCount:      Columns,
+        rowCount:         Rows,
+        width:            CellPx,
+        height:           CellPx,
+        zOrder:           10,
+        parallax:         1f,
+        coordinateSystem: CoordinateSystemTypes.Orthogonal);
+
     scene[0].ShowGridLines = true;
+
     return scene;
 }
 ```
 
-**`CreateSceneGraph`**:
+This creates one 8×8 orthogonal layer. Each cell is 64×64 pixels.
+
+---
+
+### Step 6c — Place the sprite
+
+The updated template gives you `CreateSprites()` for this. Use that instead of manually building sprites inside `CreateSceneGraph`.
+
+Fill in `CreateSprites`:
+
 ```csharp
-protected override void CreateSceneGraph()
+protected override void CreateSprites()
 {
-    base.CreateSceneGraph();
+    var layer = Scene![0];
+
     var frame = new Frame(_bubbleTilesheet, 0, 0);
-    _sprite = SpriteManager.Instance.CreateSprite(Scene![0], frame);
+
+    _sprite = SpriteManager.Instance.CreateSprite(layer, frame);
     _sprite.SetPosition(new(_gridX, _gridY));
-    _sprite.RenderSize = new System.Drawing.Size(56, 56);
+    _sprite.RenderSize = new Size(56, 56);
     _sprite.VertAlign  = VerticalAlignment.Middle;
     _sprite.Visible    = true;
 }
 ```
 
-**`OnKeyboardAdapterInitialized`, `UnhookEvents`, and movement handlers**:
+The sprite uses frame `(0, 0)` from the tilesheet. Since this guide uses a single-image tilesheet, that is the only frame.
+
+---
+
+### Step 6d — Move the sprite with arrow keys
+
+Gondwana's keyboard adapter fires events on the engine thread. Override `OnKeyboardAdapterInitialized` to subscribe after the adapter is ready, then explicitly tell it which keys to watch.
 
 ```csharp
 protected override void OnKeyboardAdapterInitialized()
@@ -504,6 +365,7 @@ protected override void OnKeyboardAdapterInitialized()
         return;
 
     Engine.Input.KeyboardEventPoller.KeyDown += OnKeyDown;
+
     Engine.Input.KeyboardEventPoller.StartMonitoringKey((int)Keys.Left);
     Engine.Input.KeyboardEventPoller.StartMonitoringKey((int)Keys.Right);
     Engine.Input.KeyboardEventPoller.StartMonitoringKey((int)Keys.Up);
@@ -518,31 +380,52 @@ protected override void UnhookEvents()
 
 private void OnKeyDown(KeyDownEventArgs args)
 {
-    if (args.KeyAction != KeyAction.Pressed || _isMoving)
+    if (args.KeyAction != KeyAction.Pressed)
+        return;
+
+    if (_isMoving)
         return;
 
     var key = WinFormsKeyboardAdapter.GetKeyFromString(args.KeyConfig.Key);
+
     int newX = _gridX;
     int newY = _gridY;
 
     switch (key)
     {
-        case Keys.Left:  newX--; break;
-        case Keys.Right: newX++; break;
-        case Keys.Up:    newY--; break;
-        case Keys.Down:  newY++; break;
-        default: return;
+        case Keys.Left:
+            newX--;
+            break;
+
+        case Keys.Right:
+            newX++;
+            break;
+
+        case Keys.Up:
+            newY--;
+            break;
+
+        case Keys.Down:
+            newY++;
+            break;
+
+        default:
+            return;
     }
 
     if (newX < 0 || newX >= Columns || newY < 0 || newY >= Rows)
         return;
 
-    _gridX = newX;
-    _gridY = newY;
+    _gridX    = newX;
+    _gridY    = newY;
     _isMoving = true;
 
     _sprite.Movement.ScriptedMovementStopped += OnMovementStopped;
-    _sprite.Movement.MoveTo(new(_gridX, _gridY), 0.15f, EasingKind.SmootherStep, 0f);
+    _sprite.Movement.MoveTo(
+        new(_gridX, _gridY),
+        0.15f,
+        EasingKind.SmootherStep,
+        0f);
 }
 
 private void OnMovementStopped(Gondwana.Movement.Scripted.ScriptedMovement _)
@@ -552,17 +435,27 @@ private void OnMovementStopped(Gondwana.Movement.Scripted.ScriptedMovement _)
 }
 ```
 
+The `_isMoving` guard prevents stacking movement commands while the current animation is still running.
+
 ---
 
-### Step 8 — Run it
+## Step 7 — Run it
+
+From the project folder:
+
+```bash
+gondwana run
+```
+
+Or use plain `dotnet`:
 
 ```bash
 dotnet run
 ```
 
-Same result: an 8×8 grid with a bubble you can glide around with the arrow keys.
+You should see an 8×8 grid with a bubble in the top-left corner. Arrow keys glide it across the grid.
 
-</details>
+> **Tip:** press `F5` in Visual Studio to get a debugger-attached run. Gondwana logs at `LogLevel.Warning` by default; bump it to `LogLevel.Debug` in `Initialize()` if you want more engine output.
 
 ---
 
@@ -579,7 +472,7 @@ Spot (`Demos/Spot/`) is a direct extension of everything you just built:
 | Particle effects | `ParticleEmitter` / `ParticleSurface` configured in `CreateDirectDrawings()` |
 | Score HUD | `TextBlock` + `DirectRectangle` created in `CreateDirectDrawings()` |
 | Background music | `Engine.Managers.AudioResources.LoadFromFile()` + `audioResource.Play()` |
-| Sprite animations (jiggle, pulse) | `sprite.StartJiggle()`, `sprite.PulseBy()`, `sprite.ResizeTo()` |
+| Sprite animations | `sprite.StartJiggle()`, `sprite.PulseBy()`, `sprite.ResizeTo()` |
 
 Read `SpotGameHost.cs` in full for a working example of every one of these.
 
@@ -587,19 +480,30 @@ Read `SpotGameHost.cs` in full for a working example of every one of these.
 
 ## Key mental model
 
-```
+```text
 GameHostBase
-  └─ Engine (singleton, background loop)
+  └─ Engine
        ├─ Scene
-       │    └─ SceneLayer (grid + parallax + RefreshQueue)
+       │    └─ SceneLayer
        │         └─ SceneLayerTile → Sprite → Tilesheet frame
        ├─ ViewManager
-       │    └─ View (Camera + Viewport)  ← world↔screen math
-       ├─ DirectDrawingManager           ← HUD overlays
-       └─ Input (Keyboard / Mouse)
+       │    └─ View
+       ├─ DirectDrawingManager
+       └─ Input
 ```
 
-The engine renders only what changed each frame via a **dirty-region queue** (`RefreshQueue`). Moving a sprite enqueues the old and new cell rects; nothing else is redrawn. This design keeps the renderer fast and predictable as your game grows.
+For this guide, the WinForms host uses the **GPU render path**:
+
+```text
+WinFormGpuRenderSurfaceControl
+  → WinFormsGpuGameHost
+  → GpuBackbuffer
+  → GPU-backed Skia surface
+```
+
+The gameplay model is the same either way: scenes contain layers, layers contain tiles/sprites, and input changes game state. The difference is presentation: this guide renders through the GPU-backed surface rather than the bitmap render surface.
+
+On bitmap backbuffers, Gondwana's dirty-region queue is the star of the show. On the GPU path, the important first-game lesson is simpler: build the scene, move the sprite, let the GPU-backed host present it.
 
 ---
 
