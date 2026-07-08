@@ -348,7 +348,9 @@ protected override void CreateSprites()
 }
 ```
 
-The sprite uses frame `(0, 0)` from the tilesheet. Since this guide uses a single image, this is the only frame we need. Also note that the Sprite's RenderSize is different from the Tilesheet's TileSize. The engine automatically handles to size scaling.
+The sprite uses frame `(0, 0)` from the tilesheet. Since this guide uses a single image, this is the only frame we need.
+
+Also note that the Sprite's RenderSize is different from the Tilesheet's TileSize. The engine automatically handles to size scaling.
 
 ---
 
