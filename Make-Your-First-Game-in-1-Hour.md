@@ -332,9 +332,7 @@ This creates one 8×8 orthogonal layer. Each cell is 64×64 pixels.
 
 ### Step 6c — Place the sprite
 
-The updated template gives you `CreateSprites()` for this. Use that instead of manually building sprites inside `CreateSceneGraph`.
-
-Fill in `CreateSprites`:
+The template gives you `CreateSprites()` for this. Use this method to add your initial sprite(s):
 
 ```csharp
 protected override void CreateSprites()
