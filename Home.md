@@ -230,5 +230,5 @@ The project uses **Nerdbank.GitVersioning**.
 
 ## Where to Go Next
 
-- New here? → [[Make Your First Game in 15 Minutes]]
+- New here? → [[Make Your First Game in 1 Hour]]
 - Want the mental model? → [[Engine Architecture Overview]]
