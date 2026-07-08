@@ -290,7 +290,7 @@ Fill in `LoadTilesheets`:
 ```csharp
 protected override void LoadTilesheets()
 {
-    _bubbleTilesheet = TilesheetRegistry.Instance.LoadFromImageFile("bubble", @"assets\spot_defaults.png");
+    _bubbleTilesheet = Engine.Managers.Tilesheets.LoadFromImageFile("bubble", @"assets\spot_defaults.png");
     _bubbleTilesheet.TileSize = new Size(93, 93);
 }
 ```
@@ -340,7 +340,7 @@ protected override void CreateSprites()
 
     var frame = new Frame(_bubbleTilesheet, 0, 0);
 
-    _sprite = SpriteManager.Instance.CreateSprite(layer, frame);
+    _sprite = Engine.Managers.Sprites.CreateSprite(layer, frame);
     _sprite.SetPosition(new(_gridX, _gridY));
     _sprite.RenderSize = new Size(56, 56);
     _sprite.VertAlign  = VerticalAlignment.Middle;
