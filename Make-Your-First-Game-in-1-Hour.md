@@ -199,14 +199,14 @@ OnFormClosed
   → dispose the game host
 ```
 
-Host initialization internally follows the sequence shown here.
+Host initialization internally follows the sequence shown here:
 
+```text
 Legend:
 - `[sealed]` — fixed framework step; subclasses cannot override it.
 - `[virtual]` — extension point; subclasses may override it.
 
-```text
-Initialize()                           [sealed]
+Initialize()
   → OnInitializing                     [virtual]
   → ConfigureLogging                   [sealed]
   → ConfigurePlatform                  [sealed]
