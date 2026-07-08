@@ -1,5 +1,3 @@
-# Make Your First Game in 15 Minutes
-
 This guide walks you through building a small but complete desktop game using the Gondwana engine. By the end, you will have a running WinForms window, a sprite on a grid, and keyboard-driven movement — all the pieces you need to start building something real.
 
 This version uses the **Gondwana CLI** and the **WinForms GPU backbuffer path**.
