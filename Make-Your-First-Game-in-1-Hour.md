@@ -291,7 +291,7 @@ Fill in `LoadTilesheets`:
 protected override void LoadTilesheets()
 {
     _bubbleTilesheet = Engine.Managers.Tilesheets.LoadFromImageFile("bubble", @"assets\spot_defaults.png");
-    _bubbleTilesheet.TileSize = new Size(93, 93);
+    _bubbleTilesheet.TileSize = new Size(93, 96);
 }
 ```
 
@@ -348,7 +348,7 @@ protected override void CreateSprites()
 }
 ```
 
-The sprite uses frame `(0, 0)` from the tilesheet. Since this guide uses a single-image tilesheet, that is the only frame.
+The sprite uses frame `(0, 0)` from the tilesheet. Since this guide uses a single image, this is the only frame we need. Also note that the Sprite's RenderSize is different from the Tilesheet's TileSize. The engine automatically handles to size scaling.
 
 ---
 
