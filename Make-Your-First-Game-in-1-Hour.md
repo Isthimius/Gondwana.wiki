@@ -203,37 +203,37 @@ Host initialization internally follows the sequence shown here:
 
 ```text
 Legend:
-- `[sealed]` — fixed framework step; subclasses cannot override it.
-- `[virtual]` — extension point; subclasses may override it.
+- `🔒sealed` — fixed framework step; subclasses cannot override it.
+- `↪ virtual` — extension point; subclasses may override it.
 
 Initialize()
-  → OnInitializing                     virtual]
-  → ConfigureLogging                   :lock: sealed
-  → ConfigurePlatform                  [sealed]
-        → OnConfigurePlatform          [virtual]
-  → ConfigureInput                     [sealed]
-        → OnKeyboardAdapterInitialized [virtual]
-        → OnMouseAdapterInitialized    [virtual]
-        → OnGamepadManagerInitialized  [virtual]
-        → OnTouchAdapterInitialized    [virtual]
-  → LoadContent                        [sealed]
-        → LoadAssets                   [virtual]
-        → LoadTilesheets               [virtual]
-        → LoadAnimationCycles          [virtual]
-  → CreateSceneGraph                   [sealed]
-        → CreateInitialScene           [virtual]
-        → CreateInitialViews           [virtual]
-        → OnSceneGraphCreated          [virtual]
-  → BindScene                          [sealed]
-        → OnSceneBound                 [virtual]
-  → InitializeSceneObjects             [sealed]
-        → CreateSprites                [virtual]
-        → CreateDirectDrawings         [virtual]
-  → InitializeEngine                   [sealed]
-        → OnEngineInitialized          [virtual]
-  → StartEngine                        [sealed]
-        → OnEngineStarted              [virtual]
-  → OnInitialized                      [virtual]
+  → OnInitializing                     ↪ virtual
+  → ConfigureLogging                   🔒sealed
+  → ConfigurePlatform                  🔒sealed
+        → OnConfigurePlatform          ↪ virtual
+  → ConfigureInput                     🔒sealed
+        → OnKeyboardAdapterInitialized ↪ virtual
+        → OnMouseAdapterInitialized    ↪ virtual
+        → OnGamepadManagerInitialized  ↪ virtual
+        → OnTouchAdapterInitialized    ↪ virtual
+  → LoadContent                        🔒sealed
+        → LoadAssets                   ↪ virtual
+        → LoadTilesheets               ↪ virtual
+        → LoadAnimationCycles          ↪ virtual
+  → CreateSceneGraph                   🔒sealed
+        → CreateInitialScene           ↪ virtual
+        → CreateInitialViews           ↪ virtual
+        → OnSceneGraphCreated          ↪ virtual
+  → BindScene                          🔒sealed
+        → OnSceneBound                 ↪ virtual
+  → InitializeSceneObjects             🔒sealed
+        → CreateSprites                ↪ virtual
+        → CreateDirectDrawings         ↪ virtual
+  → InitializeEngine                   🔒sealed
+        → OnEngineInitialized          ↪ virtual
+  → StartEngine                        🔒sealed
+        → OnEngineStarted              ↪ virtual
+  → OnInitialized                      ↪ virtual
 ```
 
 For this first game, you only need to fill in a few game-specific methods:
