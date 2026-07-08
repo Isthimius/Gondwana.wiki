@@ -207,8 +207,8 @@ Legend:
 - `[virtual]` — extension point; subclasses may override it.
 
 Initialize()
-  → OnInitializing                     [virtual]
-  → ConfigureLogging                   [sealed]
+  → OnInitializing                     virtual]
+  → ConfigureLogging                   🔒sealed
   → ConfigurePlatform                  [sealed]
         → OnConfigurePlatform          [virtual]
   → ConfigureInput                     [sealed]
