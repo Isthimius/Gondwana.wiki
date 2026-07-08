@@ -240,7 +240,7 @@ For this first game, you only need to fill in a few game-specific methods:
 - `UnhookEvents`
 - the movement handlers
 
-Everything else can stay empty. Empty override stubs are not moral failures. They are future parking spaces.
+Everything else can stay empty (or removed).
 
 ---
 
