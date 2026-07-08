@@ -283,7 +283,7 @@ private bool      _isMoving        = false;
 
 ### Step 6a — Load the tilesheet
 
-A `Tilesheet` is an image atlas. `TileSize` tells Gondwana how large one frame is. A single-frame image is the simplest possible case.
+A `Tilesheet` is an image atlas. `TileSize` tells Gondwana how large one frame is. A single-frame image is the simplest possible case. For this guide, you can place [[/images/spot_defaults.png|alt=Spot defaults tilesheet]] in your assets\ directory.
 
 Fill in `LoadTilesheets`:
 
@@ -350,7 +350,7 @@ protected override void CreateSprites()
 
 The sprite uses frame `(0, 0)` from the tilesheet. Since this guide uses a single image, this is the only frame we need.
 
-Also note that the Sprite's RenderSize is different from the Tilesheet's TileSize. The engine automatically handles to size scaling.
+Also note that the Sprite's RenderSize is different from the Tilesheet's TileSize. The engine automatically handles the size scaling.
 
 ---
 
