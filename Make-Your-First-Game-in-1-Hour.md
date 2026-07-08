@@ -25,7 +25,7 @@ The completed example mirrors the structure of the **Spot** demo included in thi
 
 ## What You'll Build
 
-A tiny game called **Wanderer**: a coloured bubble sits on an 8×8 grid. The player moves it one cell at a time with the arrow keys. The bubble animates smoothly between cells.
+A tiny game called **Wanderer**: a colored bubble sits on an 8×8 grid. The player moves it one cell at a time with the arrow keys. The bubble animates smoothly between cells.
 
 Concepts covered:
 
@@ -199,36 +199,41 @@ OnFormClosed
   → dispose the game host
 ```
 
-When the host initializes, the useful sequence is:
+Host initialization internally follows the sequence shown here.
+
+Legend:
+- `[sealed]` — fixed framework step; subclasses cannot override it.
+- `[virtual]` — extension point; subclasses may override it.
 
 ```text
-Initialize()
-  → OnInitializing
-  → ConfigureLogging
-  → ConfigurePlatform
-        → OnConfigurePlatform
-  → ConfigureInput
-        → OnKeyboardAdapterInitialized
-        → OnMouseAdapterInitialized
-        → OnGamepadManagerInitialized
-        → OnTouchAdapterInitialized
-  → LoadContent
-        → LoadAssets
-        → LoadTilesheets
-        → LoadAnimationCycles
-  → CreateInitialScene
-  → CreateInitialViews
-  → OnSceneGraphCreated
-  → BindScene
-        → OnSceneBound
-  → InitializeSceneObjects
-        → CreateSprites
-        → CreateDirectDrawings
-  → InitializeEngine
-        → OnEngineInitialized
-  → StartEngine
-        → OnEngineStarted
-  → OnInitialized
+Initialize()                           [sealed]
+  → OnInitializing                     [virtual]
+  → ConfigureLogging                   [sealed]
+  → ConfigurePlatform                  [sealed]
+        → OnConfigurePlatform          [virtual]
+  → ConfigureInput                     [sealed]
+        → OnKeyboardAdapterInitialized [virtual]
+        → OnMouseAdapterInitialized    [virtual]
+        → OnGamepadManagerInitialized  [virtual]
+        → OnTouchAdapterInitialized    [virtual]
+  → LoadContent                        [sealed]
+        → LoadAssets                   [virtual]
+        → LoadTilesheets               [virtual]
+        → LoadAnimationCycles          [virtual]
+  → CreateSceneGraph                   [sealed]
+        → CreateInitialScene           [virtual]
+        → CreateInitialViews           [virtual]
+        → OnSceneGraphCreated          [virtual]
+  → BindScene                          [sealed]
+        → OnSceneBound                 [virtual]
+  → InitializeSceneObjects             [sealed]
+        → CreateSprites                [virtual]
+        → CreateDirectDrawings         [virtual]
+  → InitializeEngine                   [sealed]
+        → OnEngineInitialized          [virtual]
+  → StartEngine                        [sealed]
+        → OnEngineStarted              [virtual]
+  → OnInitialized                      [virtual]
 ```
 
 For this first game, you only need to fill in a few game-specific methods:
