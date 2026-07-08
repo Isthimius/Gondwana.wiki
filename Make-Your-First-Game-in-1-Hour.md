@@ -286,7 +286,7 @@ private bool      _isMoving        = false;
 
 ### Step 6a — Load the tilesheet
 
-A `Tilesheet` is an image atlas. `TileSize` tells Gondwana how large one frame is. A single-frame image is the simplest possible case. For this guide, you can place [[/images/spot_defaults.png|alt=Spot defaults tilesheet]] in your assets\ directory.
+A `Tilesheet` is an image atlas. `TileSize` tells Gondwana how large one frame is. A single-frame image is the simplest possible case. For this guide, you can place [spot_defaults.png](images/spot_defaults.png) in your `assets\` directory.
 
 Fill in `LoadTilesheets`:
 
