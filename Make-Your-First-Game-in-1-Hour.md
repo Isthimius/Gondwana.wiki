@@ -46,9 +46,7 @@ Concepts covered:
 
 - .NET 8 SDK
 - Visual Studio 2022 **or** the .NET CLI
-- A square PNG image for your sprite
-  - 64×64 px is a good size
-  - You can borrow `bubble-blue.png` from `Demos/Spot/assets/`
+- An image for your sprite's Tilesheet. For this guide you can use [Spot defaults tilesheet](images/spot_defaults.png).
 
 ---
 
@@ -121,7 +119,7 @@ Copy your PNG into the `assets\` subfolder.
 For this guide, the sprite is named:
 
 ```text
-assets\bubble-blue.png
+assets\spot_defaults.png
 ```
 
 Then make sure the file is included as content in `Wanderer.csproj`:
