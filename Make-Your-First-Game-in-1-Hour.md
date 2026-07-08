@@ -375,12 +375,6 @@ protected override void OnKeyboardAdapterInitialized()
     Engine.Input.KeyboardEventPoller.StartMonitoringKey((int)Keys.Down);
 }
 
-protected override void UnhookEvents()
-{
-    if (Engine.Input.KeyboardEventPoller is not null)
-        Engine.Input.KeyboardEventPoller.KeyDown -= OnKeyDown;
-}
-
 private void OnKeyDown(KeyDownEventArgs args)
 {
     if (args.KeyAction != KeyAction.Pressed)
@@ -439,6 +433,20 @@ private void OnMovementStopped(Gondwana.Movement.Scripted.ScriptedMovement _)
 ```
 
 The `_isMoving` guard prevents stacking movement commands while the current animation is still running.
+
+---
+
+### Step 6e — Unhook events
+
+This method override is used to unsubscribe explicitly from events when the Engine is disposed.
+
+```csharp
+protected override void UnhookEvents()
+{
+    if (Engine.Input.KeyboardEventPoller is not null)
+        Engine.Input.KeyboardEventPoller.KeyDown -= OnKeyDown;
+}
+```
 
 ---
 
