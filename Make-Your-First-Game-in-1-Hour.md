@@ -206,7 +206,7 @@ Legend:
 - `🔒sealed` — fixed framework step; subclasses cannot override it.
 - `↪ virtual` — extension point; subclasses may override it.
 
-Initialize()
+Initialize(configPath, autoSaveConfig, logLevel)
   → OnInitializing                     ↪ virtual
   → ConfigureLogging                   🔒sealed
   → ConfigurePlatform                  🔒sealed
