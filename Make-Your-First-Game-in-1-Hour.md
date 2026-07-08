@@ -128,7 +128,7 @@ Then make sure the file is included as content in `Wanderer.csproj`:
 
 ```xml
 <ItemGroup>
-  <Content Include="assets\bubble-blue.png">
+  <Content Include="assets\spot_defaults.png">
     <CopyToOutputDirectory>Always</CopyToOutputDirectory>
   </Content>
 </ItemGroup>
@@ -290,8 +290,8 @@ Fill in `LoadTilesheets`:
 ```csharp
 protected override void LoadTilesheets()
 {
-    _bubbleTilesheet = new Tilesheet("bubble", @"assets\bubble-blue.png");
-    _bubbleTilesheet.TileSize = new Size(64, 64);
+    _bubbleTilesheet = TilesheetRegistry.Instance.LoadFromImageFile("bubble", @"assets\spot_defaults.png");
+    _bubbleTilesheet.TileSize = new Size(93, 93);
 }
 ```
 
