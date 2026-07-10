@@ -381,7 +381,8 @@ private void OnKeyDown(KeyDownEventArgs args)
     if (_isMoving)
         return;
 
-    var key = WinFormsKeyboardAdapter.GetKeyFromString(args.KeyConfig.Key);
+    var key = WinFormsKeyboardAdapter.GetKeyFromString(
+        args.KeyConfig.Key);
 
     int newX = _gridX;
     int newY = _gridY;
@@ -408,25 +409,27 @@ private void OnKeyDown(KeyDownEventArgs args)
             return;
     }
 
-    if (newX < 0 || newX >= Columns || newY < 0 || newY >= Rows)
+    if (newX < 0 || newX >= Columns ||
+        newY < 0 || newY >= Rows)
+    {
+        // do not allow moving off of grid
         return;
+    }
 
-    _gridX    = newX;
-    _gridY    = newY;
+    _gridX = newX;
+    _gridY = newY;
     _isMoving = true;
 
-    _sprite.Movement.ScriptedMovementStopped += OnMovementStopped;
-    _sprite.Movement.MoveTo(
-        new(_gridX, _gridY),
-        0.15f,
-        EasingKind.SmootherStep,
-        0f);
-}
-
-private void OnMovementStopped(Gondwana.Movement.Scripted.ScriptedMovement _)
-{
-    _sprite.Movement.ScriptedMovementStopped -= OnMovementStopped;
-    _isMoving = false;
+    _sprite.Movement
+        .MoveTo(
+            new(_gridX, _gridY),          // target
+            0.15f,                        // seconds
+            EasingKind.SmootherStep,      // easingKind
+            0f)                           // snapEpsilon
+        .OnComplete(() =>
+        {
+            _isMoving = false;
+        });
 }
 ```
 
