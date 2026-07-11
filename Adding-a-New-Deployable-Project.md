@@ -37,7 +37,7 @@ Confirm the project has a package README.md at the csproj root and is referenced
 ```xml
 <ItemGroup>
 	<None Include="README.md" Pack="true" PackagePath="" />
-        <None Include="CHANGELOG.md" Pack="true" PackagePath="" />
+	<None Include="CHANGELOG.md" Pack="true" PackagePath="" />
 	<None Include="..\gondwana-logo.png" Link="gondwana-logo.png">
 		<PackagePath></PackagePath>
 		<Pack>true</Pack>
