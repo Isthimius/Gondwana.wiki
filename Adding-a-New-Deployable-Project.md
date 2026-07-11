@@ -28,6 +28,7 @@ At minimum, deployable package projects should include:
   <PackageTags>gondwana gamedev csharp dotnet 2d 2.5d skia skiasharp relevant-project-tags</PackageTags>
   <PackageReadmeFile>README.md</PackageReadmeFile>
   <PackageIcon>gondwana-logo.png</PackageIcon>
+  <PackageReleaseNotes>Full changelog: https://github.com/Isthimius/Gondwana/blob/master/CHANGELOG.md</PackageReleaseNotes>
 </PropertyGroup>
 ```
 
@@ -36,6 +37,7 @@ Confirm the project has a package README.md at the csproj root and is referenced
 ```xml
 <ItemGroup>
 	<None Include="README.md" Pack="true" PackagePath="" />
+        <None Include="CHANGELOG.md" Pack="true" PackagePath="" />
 	<None Include="..\gondwana-logo.png" Link="gondwana-logo.png">
 		<PackagePath></PackagePath>
 		<Pack>true</Pack>
