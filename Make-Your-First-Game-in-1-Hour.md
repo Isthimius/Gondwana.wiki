@@ -200,9 +200,8 @@ OnFormClosed
 `MyGameHost` initialization internally follows the sequence shown here:
 
 ```text
-Legend:
-- `🔒sealed` — fixed framework step; subclasses cannot override it.
-- `↪ virtual` — extension point; subclasses may override it.
+`🔒sealed` — fixed framework step; subclasses cannot override it.
+`↪ virtual` — extension point; subclasses may override it.
 
 Initialize(configPath, autoSaveConfig, logLevel)
   → OnInitializing                     ↪ virtual
