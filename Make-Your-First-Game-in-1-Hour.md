@@ -203,7 +203,7 @@ OnFormClosed
 `🔒sealed` — fixed framework step; subclasses cannot override it.
 `↪ virtual` — extension point; subclasses may override it.
 
-Initialize(configPath, autoSaveConfig, logLevel)
+Initialize                             🔒sealed
   → OnInitializing                     ↪ virtual
   → ConfigureLogging                   🔒sealed
   → ConfigurePlatform                  🔒sealed
