@@ -35,7 +35,7 @@ After installation the `gondwana` command is available in any terminal.
 | [`gondwana info`](#-gondwana-info) | Show information about the Gondwana project in the current directory. |
 | [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, extract, and generate keys for Gondwana asset files. |
 | [`gondwana pack <source> <output>`](#-gondwana-pack) | Pack a directory of files into an asset bundle (shorthand for `gondwana assets pack`). |
-| [`gondwana new <winforms|avalonia|blazor> <name>`](#-gondwana-new) | Scaffold a new WinForms, Avalonia, or Blazor WebAssembly Gondwana project. |
+| [`gondwana new <winforms\|avalonia\|blazor> <name>`](#-gondwana-new) | Scaffold a new WinForms, Avalonia, or Blazor WebAssembly Gondwana project. |
 | [`gondwana run [<subcommand>]`](#-gondwana-run) | Run the desktop project by default, or run a supported subcommand such as `blazor`. |
 | [`gondwana publish [<subcommand>]`](#-gondwana-publish) | Publish the desktop project by default, or publish a supported target such as `blazor` or `itch`. |
 | [`gondwana deploy [<subcommand>]`](#-gondwana-deploy) | Deploy the Blazor/WebAssembly project by default, or deploy a supported target such as `itch`. |
