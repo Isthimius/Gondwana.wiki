@@ -197,7 +197,7 @@ OnFormClosed
   → dispose the game host
 ```
 
-Host initialization internally follows the sequence shown here:
+`MyGameHost` initialization internally follows the sequence shown here:
 
 ```text
 Legend:
