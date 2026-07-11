@@ -104,7 +104,7 @@ internal sealed class WandererGameHost : WinFormsGpuGameHost
 }
 ```
 
-If your generated host instead uses `WinFormsGameHost` and `WinFormBitmapRenderSurfaceControl`, you generated the bitmap path. Re-run the scaffold command with:
+If your generated host instead uses `WinFormsBitmapGameHost` and `WinFormBitmapRenderSurfaceControl`, you generated the bitmap path. Re-run the scaffold command with:
 
 ```bash
 gondwana new winforms Wanderer --backbuffer gpu
