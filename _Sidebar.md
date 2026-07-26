@@ -28,6 +28,7 @@
 
 ### Advanced Topics
 - [[Serialization and EngineState]]
+- [[Creating Your Own Widget]]
 - [[Custom Render Surfaces]]
 - [[Performance Tuning]]
 - [[Debugging and Instrumentation]]
