@@ -561,9 +561,9 @@ Gondwana uses **Nerdbank.GitVersioning**.
 
 # Where to Go Next
 
-- New to Gondwana? â†’ [[Make Your First Game in 1 Hour]]
-- Learn the core mental model â†’ [[Engine Architecture Overview]]
-- Browse the API â†’ https://isthimius.github.io/Gondwana/
-- Install the core package â†’ https://www.nuget.org/packages/Gondwana
-- Review recent changes â†’ https://github.com/Isthimius/Gondwana/blob/master/CHANGELOG.md
-- Explore the source â†’ https://github.com/Isthimius/Gondwana
+- New to Gondwana? [[Make Your First Game in 1 Hour]]
+- Learn the core mental model [[Engine Architecture Overview]]
+- Browse the API https://isthimius.github.io/Gondwana/
+- Install the core package https://www.nuget.org/packages/Gondwana
+- Review recent changes https://github.com/Isthimius/Gondwana/blob/master/CHANGELOG.md
+- Explore the source https://github.com/Isthimius/Gondwana
