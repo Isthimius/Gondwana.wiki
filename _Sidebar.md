@@ -9,9 +9,9 @@
 
 ### Core Concepts
 - [[Scenes and SceneLayers]]
+  - [[Coordinate Spaces]]
   - [[Refresh Queues]]
 - [[Views, Cameras, and Viewports]]
-  - [[Coordinate Spaces]]
   - [[Parallax and Multi-View Rendering]]
   - [[Using Views and Cameras]]
 - [[Backbuffers]]
