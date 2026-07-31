@@ -32,6 +32,7 @@
 
 ### Advanced Topics
 - [[Serialization and EngineState]]
+- [[Understanding Skia Rendering in Gondwana]]
 - [[Creating Your Own Custom Widget]]
 - [[Custom Render Surfaces]]
 - [[Performance Tuning]]
