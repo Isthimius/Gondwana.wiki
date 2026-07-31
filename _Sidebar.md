@@ -4,7 +4,7 @@
 - [[Home]]
 - [[Make Your First Game in 1 Hour]]
 - [[Engine Architecture Overview]]
-  - [[Gondwana Engine Lifecycle]]
+- [[Gondwana Engine Lifecycle]]
 - [[Gondwana CLI Cheatsheet]]
 
 ### Core Concepts
