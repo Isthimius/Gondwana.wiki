@@ -11,10 +11,10 @@
 - [[Scenes and SceneLayers]]
 - [[Views, Cameras, and Viewports]]
 - [[Coordinate Spaces]]
-- [[Rendering Pipeline]]
+- [[Backbuffers]]
 
 ### Rendering
-- [[Backbuffers]]
+- [[Rendering Pipeline]]
   - [[GL Rendering Path]]
   - [[Bitmap Rendering Path]]
 - [[Refresh Queues]]
