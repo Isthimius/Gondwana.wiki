@@ -12,6 +12,7 @@
   - [[Refresh Queues]]
 - [[Views, Cameras, and Viewports]]
   - [[Parallax and Multi-View Rendering]]
+  - [[Using Views and Cameras]]
 - [[Coordinate Spaces]]
 - [[Backbuffers]]
   - [[Refresh Queues]]
