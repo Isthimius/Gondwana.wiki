@@ -15,8 +15,8 @@
 
 ### Rendering
 - [[Backbuffers]]
--- [[GL Rendering Path]]
--- [[Bitmap Rendering Path]]
+  - [[GL Rendering Path]]
+  - [[Bitmap Rendering Path]]
 - [[Refresh Queues]]
 - [[Dirty Rectangles]]
 - [[Parallax and Multi-View Rendering]]
