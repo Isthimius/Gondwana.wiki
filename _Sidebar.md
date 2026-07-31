@@ -27,6 +27,7 @@
 
 ### Systems
 - [[Movement and Controllers]]
+  - [[Moving Sprites and Direct Drawings]]
 - [[Input Handling]]
 - [[Collision Detection]]
 - [[Timing and Ticks]]
