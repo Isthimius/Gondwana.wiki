@@ -2,19 +2,6 @@
 >
 > A practical guide to controlling what the player sees in Gondwana.
 
-> [!IMPORTANT]
-> **Maintainer note before publishing**
->
-> The public `Viewport` documentation and `VisibleWorldSizePx` currently define `Zoom > 1` as zooming in and `Zoom < 1` as zooming out. The current `View` world/screen conversion methods divide screen displacement by `Zoom`, which produces the opposite visual result.
->
-> This page follows the **intended public contract**:
->
-> - `Zoom = 1` — 1:1
-> - `Zoom > 1` — zoom in
-> - `Zoom < 1` — zoom out
->
-> Reconcile the conversion implementation before publishing this page as end-user documentation, then remove this note.
-
 ---
 
 ## Table of Contents
