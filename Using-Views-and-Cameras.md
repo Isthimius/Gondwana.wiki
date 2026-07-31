@@ -1,6 +1,6 @@
 > **Rendering and Gameplay**
 >
-> A practical guide to controlling what the player sees in Gondwana.
+> A practical guide to controlling what the player sees in a Gondwana-hosted game.
 
 ---
 
