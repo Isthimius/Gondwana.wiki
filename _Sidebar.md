@@ -29,6 +29,11 @@
 - [[Movement and Controllers]]
   - [[Moving Sprites and Direct Drawings]]
 - [[Input Handling]]
+  - [[Understanding Gondwana Input]]
+    - [[Keyboard Input Quick Start]]
+    - [[Mouse Input Quick Start]]
+    - [[Gamepad Input Quick Start]]
+    - [[Touch Input Quick Start]]
 - [[Collision Detection]]
 - [[Timing and Ticks]]
 
