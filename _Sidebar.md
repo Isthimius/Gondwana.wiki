@@ -22,6 +22,7 @@
   - [[GL Rendering Path]]
   - [[Bitmap Rendering Path]]
 - [[DirectDrawing]]
+- [[Widgets]]
 
 ### Systems
 - [[Movement and Controllers]]
