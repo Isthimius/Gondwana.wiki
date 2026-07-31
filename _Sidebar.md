@@ -4,22 +4,23 @@
 - [[Home]]
 - [[Make Your First Game in 1 Hour]]
 - [[Engine Architecture Overview]]
-- [[Gondwana Engine Lifecycle]]
+  - [[Gondwana Engine Lifecycle]]
 - [[Gondwana CLI Cheatsheet]]
 
 ### Core Concepts
 - [[Scenes and SceneLayers]]
+  - [[Refresh Queues]]
 - [[Views, Cameras, and Viewports]]
+  - [[Parallax and Multi-View Rendering]]
 - [[Coordinate Spaces]]
 - [[Backbuffers]]
+  - [[Refresh Queues]]
+  - [[Dirty Rectangles]]
 
 ### Rendering
 - [[Rendering Pipeline]]
   - [[GL Rendering Path]]
   - [[Bitmap Rendering Path]]
-- [[Refresh Queues]]
-- [[Dirty Rectangles]]
-- [[Parallax and Multi-View Rendering]]
 - [[DirectDrawing]]
 
 ### Systems
