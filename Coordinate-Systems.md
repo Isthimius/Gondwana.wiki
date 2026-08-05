@@ -247,14 +247,6 @@ Use it when the same pseudo-3D treatment should recede toward the left. Artwork 
 
 ---
 
-## Oblique rename and saved maps
-
-`ObliqueRight` keeps numeric enum value `5`, so engine-state JSON written with Gondwana's default numeric enum serialization continues to load as the right-receding system. `ObliqueLeft` uses value `6`.
-
-Source code that referred to `CoordinateSystemTypes.Oblique` must be changed to `CoordinateSystemTypes.ObliqueRight`. If an application has customized JSON serialization to write enum names as strings, existing `"Oblique"` values must likewise be migrated to `"ObliqueRight"`.
-
----
-
 ## Quick comparison
 
 | Type | Tile footprint | Grid layout in world space | Direct neighbors |
