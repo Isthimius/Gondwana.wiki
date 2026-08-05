@@ -1,6 +1,6 @@
 <!-- Revision: 2026-08-04 · seven systems · packed IsometricAxial · ObliqueRight and ObliqueLeft -->
 
-Gondwana currently provides seven coordinate systems because not every tile map uses the same geometry.
+Gondwana currently provides seven coordinate systems supporting different tile map geometry.
 
 A coordinate system defines how a `SceneLayer` interprets its grid:
 
