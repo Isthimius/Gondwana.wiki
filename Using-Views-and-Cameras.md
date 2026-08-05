@@ -877,9 +877,6 @@ For grid-space targets, Gondwana converts the tile coordinate into its world-pix
 
 For pixel-space targets, the target's reported position is treated as the point of interest.
 
-> [!IMPORTANT]
-> Confirm what `GetPosition()` means for a custom pixel-space movable. If it returns a top-left position rather than a center, `FollowCentered` will center that top-left point. For custom objects, `Follow(() => customCenter)` may be more precise.
-
 ### `FollowCenteredX`
 
 This follows only the target's horizontal movement.
