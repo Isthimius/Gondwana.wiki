@@ -11,7 +11,6 @@
 - [[Scenes and SceneLayers]]
   - [[Coordinate Spaces]]
   - [[Coordinate Systems]]
-  - [[Refresh Queues]]
 - [[Views, Cameras, and Viewports]]
   - [[Parallax and Multi-View Rendering]]
   - [[Using Views and Cameras]]
