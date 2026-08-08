@@ -8,6 +8,9 @@
 - [[Gondwana CLI Cheatsheet]]
 
 ### Core Concepts
+- [[Assets Files]]
+- [[Tilesheets]]
+  - [[.gts Files]]
 - [[Scenes and SceneLayers]]
   - [[Coordinate Spaces]]
   - [[Coordinate Systems]]
