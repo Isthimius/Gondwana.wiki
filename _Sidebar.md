@@ -42,6 +42,7 @@
     - [[Touch Input Quick Start]]
 - [[Collision Detection]]
 - [[Timing and Ticks]]
+- [[Engine Configuration]]
 
 ### Advanced Topics
 - [[Serialization and EngineState]]
