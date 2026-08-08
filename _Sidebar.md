@@ -10,7 +10,7 @@
 ### Core Concepts
 - [[Assets Files]]
 - [[Tilesheets]]
-  - [[.gts Files]]
+  - [[.gts Files|GTS-Files]]
 - [[Scenes and SceneLayers]]
   - [[Coordinate Spaces]]
   - [[Coordinate Systems]]
