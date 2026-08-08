@@ -1651,7 +1651,7 @@ The three implementations are useful precisely because they solve presentation v
 - [[Dirty Rectangles]]
 - [[Using Views and Cameras]]
 - [[DirectDrawing]]
-- [[Input]]
+- [[Input Handling]]
 
 ---
 
