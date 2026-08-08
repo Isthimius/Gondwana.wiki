@@ -25,6 +25,7 @@
   - [[Bitmap Rendering Path]]
 - [[DirectDrawing]]
   - [[Widgets]]
+    - [[Creating Your Own Custom Widget]]
 
 ### Systems
 - [[Movement and Controllers]]
@@ -41,7 +42,6 @@
 ### Advanced Topics
 - [[Serialization and EngineState]]
 - [[Understanding Skia Rendering in Gondwana]]
-- [[Creating Your Own Custom Widget]]
 - [[Custom Render Surfaces]]
 - [[Performance Tuning]]
 - [[Debugging and Instrumentation]]
