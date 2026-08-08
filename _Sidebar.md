@@ -26,6 +26,7 @@
   - [[GL Rendering Path]]
   - [[Bitmap Rendering Path]]
 - [[DirectDrawing]]
+  - [[Particles]]
   - [[Widgets]]
     - [[Creating Your Own Custom Widget]]
 
