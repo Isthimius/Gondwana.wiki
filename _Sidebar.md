@@ -42,7 +42,6 @@
 ### Advanced Topics
 - [[Serialization and EngineState]]
 - [[Understanding Skia Rendering in Gondwana]]
-- [[Custom Render Surfaces]]
 - [[Custom Platform Adapters and Render Surfaces]]
 - [[Performance Tuning]]
 - [[Debugging and Instrumentation]]
