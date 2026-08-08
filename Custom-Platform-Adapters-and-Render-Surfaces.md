@@ -1,5 +1,3 @@
-# Custom Platform Adapters and Render Surfaces
-
 Gondwana deliberately separates **scene rendering** from **platform presentation**.
 
 That separation is what allows the same scene, views, sprites, direct drawings, widgets, and rendering rules to target very different environments:
