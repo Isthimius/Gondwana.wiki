@@ -425,7 +425,7 @@ The engine-state file stores relative references to those definitions when possi
 
 ## In short
 
-1. A `.gts` file stores tilesheet metadata, not normally image bytes.
+1. A `.gts` file stores tilesheet metadata, not image bytes.
 2. The definition and its image can each be loose or packed independently.
 3. Relative paths are resolved from the loose `.gts` directory or the containing `.gaf` directory.
 4. `Source` records definition provenance; `Image` identifies the bitmap source.
