@@ -20,6 +20,7 @@
 - [[Backbuffers]]
   - [[Refresh Queues]]
   - [[Dirty Rectangles]]
+- [[Game State Files]]
 
 ### Rendering
 - [[Rendering Pipeline]]
