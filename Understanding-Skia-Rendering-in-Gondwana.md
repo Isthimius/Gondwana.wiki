@@ -332,7 +332,7 @@ Skia does not know that a particular translation represents a camera. That meani
 
 ## Coordinate Spaces in Gondwana
 
-A rendering bug is often a coordinate-space bug wearing a fake mustache.
+Often, coordinate-space bugs can be mistaken for rendering issues.
 
 Gondwana uses several related coordinate concepts. The names matter.
 
