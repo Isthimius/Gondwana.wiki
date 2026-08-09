@@ -382,7 +382,7 @@ The background cycle rate and rendered frame rate are tracked separately.
 
 ## 3. Render When Due
 
-When the configured frame interval has elapsedâ€”or when rendering is unboundedâ€”the foreground pass:
+When the configured frame interval has elapsed, or when rendering is unbounded, the foreground pass:
 
 1. Raises pre-render events and plugin hooks.
 2. Updates DirectDrawing state.
