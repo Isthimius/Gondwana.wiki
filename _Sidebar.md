@@ -14,6 +14,7 @@
 - [[Scenes and SceneLayers]]
   - [[Coordinate Spaces]]
   - [[Coordinate Systems]]
+- [[Sprites]]
 - [[Views, Cameras, and Viewports]]
   - [[Parallax and Multi-View Rendering]]
   - [[Using Views and Cameras]]
