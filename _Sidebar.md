@@ -43,6 +43,7 @@
 - [[Collision Detection]]
 - [[Timing and Ticks]]
 - [[Engine Configuration]]
+  - [[Configuration Settings]]
 
 ### Advanced Topics
 - [[Serialization and EngineState]]
