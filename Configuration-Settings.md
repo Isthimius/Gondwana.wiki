@@ -293,6 +293,6 @@ Changing a property changes the live `EngineConfiguration` object. It is written
 
 - [[Engine Configuration]]
 - [[Serialization and EngineState]]
-- [[Input]]
+- [[Input Handling]]
 - [[Backbuffers]]
 - [[GL Rendering Path]]
