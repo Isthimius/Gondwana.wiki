@@ -569,4 +569,4 @@ Once those distinctions are clear, Gondwana configuration is straightforward: lo
 - [[Assets Files]]
 - [[Backbuffers]]
 - [[GL Rendering Path]]
-- [[Input]]
+- [[Input Handling]]
