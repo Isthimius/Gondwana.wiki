@@ -18,19 +18,20 @@
 - [[Views, Cameras, and Viewports]]
   - [[Parallax and Multi-View Rendering]]
   - [[Using Views and Cameras]]
-- [[Backbuffers]]
-  - [[Refresh Queues]]
-  - [[Dirty Rectangles]]
+- [[DirectDrawing]]
+  - [[Particles]]
+  - [[ImageInstanceLayer]]
+  - [[Widgets]]
+    - [[Creating Your Own Custom Widget]]
 - [[Using Game State Files]]
 
 ### Rendering
+- [[Backbuffers]]
+  - [[Refresh Queues]]
+  - [[Dirty Rectangles]]
 - [[Rendering Pipeline]]
   - [[GL Rendering Path]]
   - [[Bitmap Rendering Path]]
-- [[DirectDrawing]]
-  - [[Particles]]
-  - [[Widgets]]
-    - [[Creating Your Own Custom Widget]]
 
 ### Systems
 - [[Movement and Controllers]]
