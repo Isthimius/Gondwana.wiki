@@ -55,6 +55,7 @@
 - [[Debugging and Instrumentation]]
 - [[Adding a New Deployable Project]]
 - [[GitHub Automation and Workflows]]
+- [[Tooling Scripts]]
 
 ### Reference
 - [API Reference (Doxygen)](https://isthimius.github.io/Gondwana/)
