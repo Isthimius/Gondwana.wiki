@@ -23,7 +23,7 @@
   - [[ImageInstanceLayer]]
   - [[Widgets]]
     - [[Creating Your Own Custom Widget]]
-- [[Using Game State Files]]
+- [[Game State Files]]
 - [[Logging]]
 
 ### Rendering
