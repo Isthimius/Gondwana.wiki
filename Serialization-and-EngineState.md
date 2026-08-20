@@ -1344,4 +1344,4 @@ Startup state mounting:
 - `Gondwana/Configuration/EngineConfiguration.cs`
 - `Gondwana/Engine.cs`
 
-For a practical introduction to creating, loading, and organizing state files, see [[Using Game State Files]].
+For a practical introduction to creating, loading, and organizing state files, see [[Game State Files]].
