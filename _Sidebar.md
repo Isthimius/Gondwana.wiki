@@ -24,6 +24,7 @@
   - [[Widgets]]
     - [[Creating Your Own Custom Widget]]
 - [[Using Game State Files]]
+- [[Logging]]
 
 ### Rendering
 - [[Backbuffers]]
