@@ -128,98 +128,29 @@ The Spot demo logs this sample, while the Slider demo displays the individual va
 
 ## Logging
 
-Gondwana routes logging through `EngineLogger` and the standard `Microsoft.Extensions.Logging` abstractions. Game code can use `Engine.Logger` or request its own typed logger.
+Gondwana routes engine and game logs through `EngineLogger` and the standard `Microsoft.Extensions.Logging` abstractions.
 
 ```csharp
-using Gondwana.Logging;
 using Microsoft.Extensions.Logging;
 
-private static readonly ILogger<MyGameHost> Logger =
+_gameHost.Initialize(logLevel: LogLevel.Debug);
+```
+
+Use typed loggers and structured message templates for permanent game diagnostics:
+
+```csharp
+private static ILogger<MyGameHost> Log =>
     EngineLogger.GetLogger<MyGameHost>();
 
-Logger.LogInformation(
-    "Created scene with {LayerCount} layers",
-    scene.SceneLayers.Count);
+Log.LogDebug(
+    "Player {PlayerName} entered level {LevelName}",
+    playerName,
+    levelName);
 ```
 
-Prefer structured message templates over interpolated strings when values may be filtered, searched, or processed by a logging provider.
+Asynchronous logging is the normal runtime mode. It protects the engine thread, but messages can arrive slightly later and the bounded queue drops new records if it becomes saturated. Temporarily switch to synchronous logging when exact ordering matters, then restore asynchronous mode before measuring ordinary performance.
 
-### Log level
-
-Set the minimum level during startup:
-
-```csharp
-EngineLogger.SetLogLevel(LogLevel.Debug);
-```
-
-`Trace` is useful for short, focused investigations, but logging on every engine cycle can produce a misleading performance problem of its own.
-
-`SetLogLevel` recreates the underlying logger factory and clears Gondwana's logger cache. If game code retained a typed logger obtained before the change, retrieve it again before assuming the new level applies to that existing instance.
-
-### Asynchronous logging
-
-Asynchronous logging is the default. Log records are written to a bounded channel and processed by a background worker so a slow console or provider does not block the engine thread.
-
-Relevant configuration settings include:
-
-- `LoggingMode`
-- `LoggingQueueCapacity`, which defaults to 8192
-- `FlushAsyncLogsOnShutdown`, which defaults to `true`
-
-When the asynchronous queue is full, new records are dropped rather than blocking the engine. Drops are currently silent; `LoggingError` reports exceptions raised by the logging infrastructure, not queue saturation.
-
-Asynchronous logging also means that output may appear slightly later than the code that produced it. Logging scopes do not reliably flow across the asynchronous boundary.
-
-### Synchronous logging
-
-Synchronous mode writes on the calling thread. It is slower, but useful when exact ordering, scope behavior, or breakpoint-to-log correlation matters more than runtime throughput.
-
-To switch temporarily and first drain queued messages:
-
-```csharp
-EngineLogger.SwitchToSyncAndFlush();
-
-try
-{
-    RunTheOperationBeingDiagnosed();
-}
-finally
-{
-    EngineLogger.SwitchToAsync();
-}
-```
-
-Do not use synchronous `Trace` logging inside a hot engine loop and then draw conclusions about the loop's normal performance. That is the diagnostic equivalent of timing a horse while it pulls the stopwatch cart.
-
-### Logging failures
-
-`EngineLogger.LoggingError` is raised if a provider or another part of the logging pipeline throws:
-
-```csharp
-using System.Diagnostics;
-
-EngineLogger.LoggingError += (_, args) =>
-{
-    Debug.WriteLine(
-        $"Logging failed for {args.CategoryName}: {args.Exception.Message}");
-};
-```
-
-Avoid sending that failure straight back through `EngineLogger`, which could repeat the same failure.
-
-### Dependency injection
-
-Applications already using `Microsoft.Extensions.DependencyInjection` can connect Gondwana to the registered `ILoggerFactory`:
-
-```csharp
-services.AddEngineLogging();
-```
-
-This extension is defined in `Gondwana.Extensibility`.
-
-### Browser logging
-
-On browser/WASM platforms, Gondwana configures the Debug provider but not the Console provider. This avoids console-logger background-thread behavior that is unsuitable for the browser runtime. Do not assume that a desktop console configuration and a WASM configuration will produce identical output.
+See [Logging](https://github.com/Isthimius/Gondwana/wiki/Logging) for typed logger setup, structured messages, levels, exceptions, event IDs, asynchronous and synchronous modes, runtime level changes, platform behavior, shutdown flushing, and troubleshooting.
 
 ---
 
@@ -555,6 +486,7 @@ Instrumentation should make the engine easier to understand without quietly beco
 
 ## Where to read next
 
+- [Logging](https://github.com/Isthimius/Gondwana/wiki/Logging)
 - [Gondwana Engine Lifecycle](https://github.com/Isthimius/Gondwana/wiki/Gondwana-Engine-Lifecycle)
 - [Performance Tuning](https://github.com/Isthimius/Gondwana/wiki/Performance-Tuning)
 - [Refresh Queues](https://github.com/Isthimius/Gondwana/wiki/Refresh-Queues)
