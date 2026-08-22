@@ -178,7 +178,7 @@ Avoid logging the same exception at every layer of the call stack. Log it where 
 
 ## Use event IDs for recurring game events
 
-`EngineLogger` preserves the standard `EventId` supplied through `ILogger`. Event IDs are useful when the same kind of event appears across several classes or when logs will be filtered programmatically.
+EngineLogger preserves the standard EventId supplied through ILogger in both synchronous and asynchronous logging modes. Event IDs are useful when the same kind of event appears across several classes or when a logging provider or downstream sink will group or filter entries programmatically.
 
 ```csharp
 private static class GameLogEvents
