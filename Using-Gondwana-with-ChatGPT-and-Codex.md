@@ -14,6 +14,8 @@ You do **not** need to clone the Gondwana repository, configure a GitHub token, 
 
 ## Installing the Gondwana plugin
 
+For general information about installing and using plugins in ChatGPT and Codex, see OpenAI's official **[Plugins in ChatGPT and Codex](https://help.openai.com/en/articles/20001256-plugins-in-codex)** documentation.
+
 Open the **Plugin Directory** in ChatGPT or Codex.
 
 Depending on the product and version you are using, you can normally reach it from:
