@@ -57,7 +57,7 @@
 - [[Adding a New Deployable Project]]
 - [[GitHub Automation and Workflows]]
 - [[Tooling Scripts]]
-= [[Using Gondwana with ChatGPT and Codex]]
+- [[Using Gondwana with ChatGPT and Codex]]
 
 ### Reference
 - [API Reference (Doxygen)](https://isthimius.github.io/Gondwana/)
