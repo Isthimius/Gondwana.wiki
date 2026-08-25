@@ -4,7 +4,7 @@
 
 Gondwana combines modern .NET with an explicit, predictable rendering model inspired by classic game and graphics programming. It provides first-class scenes, layers, cameras, viewports, sprites, tiles, movement, collisions, input, audio, particles, widgets, and platform hosting; without requiring developers to surrender control to an editor-driven workflow.
 
-**Start here:** [[Make Your First Game in 1 Hour]]  
+**Start here:** [[Make Your First Game in 30 Minutes]]  
 **Architecture:** [[Engine Architecture Overview]]  
 **API reference:** https://isthimius.github.io/Gondwana/  
 **NuGet:** https://www.nuget.org/packages/Gondwana  
@@ -561,7 +561,7 @@ Gondwana uses **Nerdbank.GitVersioning**.
 
 # Where to Go Next
 
-- New to Gondwana? [[Make Your First Game in 1 Hour]]
+- New to Gondwana? [[Make Your First Game in 30 Minutes]]
 - Learn the core mental model [[Engine Architecture Overview]]
 - Browse the API https://isthimius.github.io/Gondwana/
 - Install the core package https://www.nuget.org/packages/Gondwana

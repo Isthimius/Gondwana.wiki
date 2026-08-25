@@ -443,4 +443,4 @@ The WinForms adapter uses a global message filter and is designed to see arrow-k
 - [[Mouse Input Quick Start]]
 - [[Gamepad Input Quick Start]]
 - [[Touch Input Quick Start]]
-- [[Make Your First Game in 1 Hour]]
+- [[Make Your First Game in 30 Minutes]]
