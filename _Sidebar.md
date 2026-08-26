@@ -21,6 +21,7 @@
 - [[DirectDrawing]]
   - [[Particles]]
   - [[ImageInstanceLayer]]
+  - [[Direct Lighting and Darkness]]
   - [[Widgets]]
     - [[Creating Your Own Custom Widget]]
 - [[Game State Files]]
