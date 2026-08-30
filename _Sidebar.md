@@ -45,7 +45,7 @@
     - [[Gamepad Input Quick Start]]
     - [[Touch Input Quick Start]]
 - [[Collision Detection]]
-- [[Timing and Ticks]]
+- [[Timers and Engine Timing]]
 - [[Using the Effects System]]
 - [[Engine Configuration]]
   - [[Configuration Settings]]
