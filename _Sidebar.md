@@ -24,7 +24,6 @@
   - [[Direct Lighting and Darkness]]
   - [[Widgets]]
     - [[Creating Your Own Custom Widget]]
-- [[Using the Effects System]]
 - [[Game State Files]]
 - [[Logging]]
 
@@ -47,6 +46,7 @@
     - [[Touch Input Quick Start]]
 - [[Collision Detection]]
 - [[Timing and Ticks]]
+- [[Using the Effects System]]
 - [[Engine Configuration]]
   - [[Configuration Settings]]
 
