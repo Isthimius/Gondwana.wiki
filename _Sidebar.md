@@ -27,14 +27,6 @@
 - [[Game State Files]]
 - [[Logging]]
 
-### Rendering
-- [[Backbuffers]]
-  - [[Refresh Queues]]
-  - [[Dirty Rectangles]]
-- [[Rendering Pipeline]]
-  - [[GL Rendering Path]]
-  - [[Bitmap Rendering Path]]
-
 ### Systems
 - [[Movement and Controllers]]
   - [[Moving Sprites and Direct Drawings]]
@@ -49,6 +41,14 @@
 - [[Using the Effects System]]
 - [[Engine Configuration]]
   - [[Configuration Settings]]
+
+### Rendering
+- [[Backbuffers]]
+  - [[Refresh Queues]]
+  - [[Dirty Rectangles]]
+- [[Rendering Pipeline]]
+  - [[GL Rendering Path]]
+  - [[Bitmap Rendering Path]]
 
 ### Advanced Topics
 - [[Serialization and EngineState]]
