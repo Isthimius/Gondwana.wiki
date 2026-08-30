@@ -18,6 +18,7 @@
 - [[Views, Cameras, and Viewports]]
   - [[Parallax and Multi-View Rendering]]
   - [[Using Views and Cameras]]
+  - [[Using the Effects System]]
 - [[DirectDrawing]]
   - [[Particles]]
   - [[ImageInstanceLayer]]
