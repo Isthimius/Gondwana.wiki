@@ -164,7 +164,7 @@ private void SpawnEnemy()
 
 The `length` argument is expressed in seconds and accepts fractional values. For example, `0.25` means 250 milliseconds.
 
-Timer intervals must be finite and positive. The current API does not reject zero or negative lengths when the timer is created; such values are invalid and can prevent timer processing from completing. Very tiny values that round down to zero raw ticks are invalid for the same reason.
+Timer intervals must be finite and positive, must convert to at least one high-resolution tick, and must fit within a positive Int64. Timer.Add throws ArgumentOutOfRangeException before registering the timer when these requirements are not met.
 
 ### Timers start when they are added
 
@@ -222,7 +222,7 @@ EngineTimer closeGateTimer = EngineTimer.Add(
 closeGateTimer.Tick += CloseGate;
 ```
 
-- `TimerCycles.Once` is intended for delayed one-time behavior. The timer is removed from the active registry during the processing pass in which it becomes due.
+- `TimerCycles.Once` raises exactly one `Tick` event when it becomes due and is then removed from the active registry. Unlike a repeating timer, an overdue one-shot timer does not raise catch-up events. The timer is removed from the active registry during the processing pass in which it becomes due.
 - `TimerCycles.Repeating` remains registered and continues to raise `Tick` until it is removed or disposed.
 
 A one-shot timer is removed from the registry automatically, but registry removal is not the same as calling `Dispose` on a timer reference retained by application code. See [Removing and disposing timers](#removing-and-disposing-timers).
@@ -239,6 +239,8 @@ The callback can therefore be late by up to a cycle or frame under normal operat
 Repeating timers preserve their scheduled timeline. After a timer fires, Gondwana advances its internal timestamp by exactly one configured interval rather than resetting it to the current time. This avoids cumulative drift.
 
 It also means that an overdue repeating timer catches up. If a 100 ms repeating timer is checked after 350 ms have elapsed, its handler can be invoked three times during the same engine pass. That behavior preserves the number of elapsed intervals, but it can produce a burst of work after a hitch.
+
+Catch-up behavior applies only to `TimerCycles.Repeating`. A `TimerCycles.Once` timer raises no more than one callback, regardless of how many intervals have elapsed before it is checked.
 
 Design repeating handlers accordingly:
 
@@ -477,9 +479,9 @@ They are diagnostics, not clocks for gameplay logic.
 
 Always convert with `TicksPerSecond`, `GetDuration`, or `GetElapsedSince`. The raw frequency is platform-dependent.
 
-### Passing a zero or negative interval
+### Passing an invalid interval
 
-Timer lengths must be finite and positive. Validate user- or data-driven intervals before calling `Timer.Add`.
+Timer lengths must be finite, positive, large enough to represent at least one high-resolution tick, and small enough to fit in Int64. Invalid lengths cause Timer.Add to throw ArgumentOutOfRangeException.
 
 ### Expecting exact wall-clock callback times
 
