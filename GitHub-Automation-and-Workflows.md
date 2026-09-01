@@ -8,6 +8,7 @@ These include:
 - publishing API documentation
 - labeling pull requests
 - formatting pull request titles and descriptions
+- maintaining running root and per-project changelogs
 - creating GitHub releases
 - publishing packages to NuGet and GitHub Packages
 
@@ -18,6 +19,7 @@ Most of this automation lives under:
 ├── labeler.yml
 ├── release.yml
 └── workflows/
+    ├── changelog-master.yml
     ├── ci-master.yml
     ├── docs.yml
     ├── format-pr-title.yml
@@ -37,6 +39,7 @@ Files such as `.github/labeler.yml` and `.github/release.yml` are **configuratio
 
 - [Workflow overview](#workflow-overview)
 - [CI — ci-master.yml](#ci--ci-masteryml)
+- [Changelog maintenance — changelog-master.yml](#changelog-maintenance--changelog-masteryml)
 - [Documentation — docs.yml](#documentation--docsyml)
 - [PR labels — labeler.yml](#pr-labels--labeleryml)
 - [PR title and description formatting](#pr-title-and-description-formatting)
@@ -60,7 +63,14 @@ flowchart TD
     PR --> FORMAT[Format PR title / description]
     PR --> CI[Build + Test + Pack]
 
+    CHGPR[PR changes changelog infrastructure] --> CHGVALIDATE[Validate changelog generators]
+
     PUSH[Push to master] --> CI
+    PUSH --> CHG[Refresh root + project changelogs]
+    CHG --> AUTOPR[Open or update changelog PR]
+    AUTOPR --> AUTOMERGE[Request squash auto-merge]
+    AUTOMERGE --> MASTERCHG[Updated changelogs on master]
+
     DOCS[Docs changed on master] --> DOCBUILD[Generate Doxygen docs]
 
     TAG[Push v* tag] --> RELEASE[Release workflow]
@@ -79,6 +89,10 @@ The important point is that these workflows serve different purposes.
 **CI answers:**
 
 > Does the current code build, test, package, and produce the expected binaries?
+
+**Changelog automation answers:**
+
+> Do the root and per-project `[Unreleased]` sections accurately reflect the commits currently on `master`, without rewriting released history?
 
 **Docs answers:**
 
@@ -112,9 +126,19 @@ It runs when:
 - a pull request is reopened
 - a draft pull request becomes ready for review
 
-Documentation-only changes are excluded from the normal CI workflow where appropriate.
+Documentation-only and changelog-only changes are excluded from the normal CI workflow.
 
-That keeps documentation updates from needlessly rebuilding the entire engine.
+The current `paths-ignore` rules exclude:
+
+```text
+docs/**
+.github/workflows/docs.yml
+.github/release.yml
+CHANGELOG.md
+**/CHANGELOG.md
+```
+
+That keeps generated changelog refreshes and documentation-only updates from needlessly rebuilding the entire engine.
 
 ---
 
@@ -267,6 +291,277 @@ Gondwana-binaries
 ```
 
 This is useful for testing a build without performing a formal Gondwana release.
+
+---
+
+# Changelog maintenance — `changelog-master.yml`
+
+File:
+
+```text
+.github/workflows/changelog-master.yml
+```
+
+This workflow maintains Gondwana's **running changelogs on `master`** and validates the changelog-generation machinery when that machinery changes.
+
+It works with:
+
+```text
+Tooling/scripts/Generate-Root-Changelog.ps1
+Tooling/scripts/Generate-Project-Changelogs.ps1
+Tooling/scripts/Changelog-ProjectGroups.ps1
+Tooling/scripts/release.ps1
+cliff.toml
+```
+
+The PowerShell scripts contain the changelog-generation logic.
+
+The workflow supplies the GitHub-side orchestration around them.
+
+---
+
+## Two different jobs
+
+`changelog-master.yml` has two distinct responsibilities:
+
+```text
+pull request changes changelog infrastructure
+        ↓
+validate-changelog-script
+        ↓
+prove the generators behave safely
+
+
+ordinary push reaches master
+        ↓
+update-changelogs
+        ↓
+refresh [Unreleased]
+        ↓
+open/update automation PR
+        ↓
+request squash auto-merge
+```
+
+The validation job is **repository-read-only**. It may rewrite files inside the temporary runner workspace while exercising test scenarios, but it has no permission to write those changes back to GitHub.
+
+The update job receives narrowly scoped write permissions only when it is running for a `master` push.
+
+---
+
+## Pull-request validation
+
+The workflow runs its validation job only when a pull request changes changelog infrastructure such as:
+
+- `Generate-Project-Changelogs.ps1`
+- `Generate-Root-Changelog.ps1`
+- `Changelog-ProjectGroups.ps1`
+- `release.ps1`
+- `cliff.toml`
+- `changelog-master.yml` itself
+
+This means ordinary feature pull requests do not spend time running specialized changelog tests.
+
+When changelog infrastructure *does* change, the workflow checks several important contracts.
+
+### Preview mode must be read-only
+
+Both generators are run with:
+
+```powershell
+-PreviewOnly
+```
+
+and the workflow compares Git status before and after.
+
+A preview is considered broken if it modifies the working tree.
+
+---
+
+### Repeat runs must be idempotent
+
+The workflow runs the changelog generators repeatedly and hashes the resulting changelog files.
+
+Running the generators twice against the same Git history must produce the same files.
+
+It also explicitly verifies that refreshing `[Unreleased]` does **not** alter existing released history.
+
+This is an important property because `[Unreleased]` is derived state while released sections are treated as historical records.
+
+---
+
+### Root changelog behavior is validated
+
+The grouped root changelog is checked separately.
+
+Validation confirms that:
+
+- normal generation produces a leading `# [Unreleased]` section
+- the section is grouped by project or repository area
+- previously released root history is preserved exactly
+- a second run is idempotent
+- supplying `-Tag vX.Y.Z` replaces `[Unreleased]` with that versioned release section
+
+The root generator therefore has automated tests for both its development and release modes.
+
+---
+
+### Missing project changelogs are bootstrapped
+
+The workflow temporarily removes a project `CHANGELOG.md` and runs the project generator.
+
+It verifies that a new changelog contains:
+
+- prior tagged release history
+- the current `[Unreleased]` section
+
+It then runs the generator again and verifies that the freshly bootstrapped file is already stable.
+
+A second bootstrap test supplies a synthetic release tag and verifies that the current commits become that version rather than remaining `[Unreleased]`.
+
+---
+
+### Existing project changelogs are tested with `-Tag`
+
+The validation also exercises the normal release transition against an existing project changelog.
+
+It confirms that:
+
+```text
+[Unreleased]
+      ↓
+-Tag vX.Y.Z
+      ↓
+vX.Y.Z
+```
+
+occurs without changing the older released history below it.
+
+---
+
+## Updating changelogs after a push to `master`
+
+For ordinary non-changelog pushes to `master`, the `update-changelogs` job:
+
+1. checks out the latest `master` with full Git history
+2. installs `git-cliff`
+3. runs `Generate-Root-Changelog.ps1`
+4. runs `Generate-Project-Changelogs.ps1`
+5. verifies that the generators changed only `CHANGELOG.md` files
+6. opens or updates an automation pull request if changes exist
+
+The generated pull request uses the branch:
+
+```text
+automation/update-changelogs
+```
+
+with a title of:
+
+```text
+docs: update unreleased changelogs
+```
+
+The generated commit uses:
+
+```text
+docs: update unreleased changelogs [skip release notes]
+```
+
+The same automation branch is reused, so later pushes to `master` can update an already-open changelog pull request rather than creating a stream of separate PRs.
+
+---
+
+## Why it uses a pull request instead of pushing directly
+
+The workflow deliberately does **not** write generated changelogs straight to `master`.
+
+Instead:
+
+```text
+master changes
+      ↓
+generate changelogs
+      ↓
+automation branch
+      ↓
+pull request
+      ↓
+normal repository merge rules
+      ↓
+master
+```
+
+This keeps automated repository writes visible and lets branch protection, required checks, and GitHub's normal pull-request machinery remain in the path.
+
+The workflow then requests **squash auto-merge** for the changelog PR.
+
+GitHub completes that merge only when the repository's auto-merge and branch-rule requirements permit it.
+
+---
+
+## Avoiding recursive automation
+
+A changelog update creates another commit on `master`, so loop prevention is essential.
+
+The workflow avoids recursion in several ways.
+
+First, its push trigger ignores:
+
+```text
+CHANGELOG.md
+**/CHANGELOG.md
+```
+
+A merge that changes only changelogs therefore does not start another changelog refresh.
+
+The update job also excludes runs whose actor is:
+
+```text
+github-actions[bot]
+```
+
+And the normal CI workflow independently ignores changelog-only changes.
+
+The PR-title Copilot workflow also excludes PRs whose title starts with:
+
+```text
+docs: update changelog
+```
+
+so the generated changelog PR is not needlessly rewritten by AI-assisted PR metadata automation.
+
+---
+
+## Concurrency
+
+The update job uses a single concurrency group:
+
+```text
+changelog-master
+```
+
+with in-progress work cancelled when a newer run supersedes it.
+
+This matters when several changes reach `master` close together.
+
+The desired changelog is always the one derived from the **latest** `master` history, so an older refresh should not race a newer refresh to update the automation branch.
+
+---
+
+## No-change behavior
+
+If the generators produce no changelog changes, the workflow does not create an empty commit or pull request.
+
+It also checks for an existing stale pull request from:
+
+```text
+automation/update-changelogs
+```
+
+and closes it when there is no longer anything to update.
+
+This keeps the automation branch and PR state aligned with the actual generated result.
 
 ---
 
@@ -492,7 +787,7 @@ File:
 .github/workflows/format-pr-title.yml
 ```
 
-This workflow provides Gondwana's most sophisticated PR automation.
+This workflow provides Gondwana's AI-assisted PR metadata automation.
 
 It uses the GitHub Copilot CLI to help standardize pull-request metadata.
 
@@ -519,8 +814,23 @@ It only runs when the pull request:
 
 - targets `master`
 - originates from the same Gondwana repository
+- is **not** the automated changelog-maintenance PR
 
-That second restriction is especially important.
+The changelog exclusion is implemented by ignoring titles that begin with:
+
+```text
+docs: update changelog
+```
+
+That keeps the generated:
+
+```text
+docs: update unreleased changelogs
+```
+
+pull request out of Copilot title/description formatting.
+
+The same-repository restriction is especially important.
 
 `pull_request_target` workflows execute with permissions associated with the base repository. Running arbitrary fork-provided content in that context would be dangerous.
 
@@ -831,7 +1141,13 @@ If no valid release notes can be extracted, the release fails instead of publish
 
 This is intentional.
 
-The expected release process updates the changelog **before the tag is created**, so the tagged commit contains the notes belonging to that release.
+During normal development, `changelog-master.yml` keeps the root and project changelogs' leading `[Unreleased]` sections current.
+
+When `release.ps1` performs a release, it calls the root and project changelog generators with the resolved `vX.Y.Z` tag. That converts the current derived sections into versioned release sections before the release commit and tag are pushed.
+
+The expected release process therefore updates the changelog **before the tag is created**, so the tagged commit contains the notes belonging to that release.
+
+`release.ps1` pushes the release commit and version tag atomically. The GitHub release workflow begins only after that tag reaches GitHub.
 
 ---
 
@@ -976,6 +1292,23 @@ Anything not otherwise classified can fall under:
 Other Changes
 ```
 
+The configuration also excludes release-note noise from labels such as:
+
+```text
+documentation
+docs
+chore
+ignore-for-release
+```
+
+and excludes pull requests authored by:
+
+```text
+github-actions[bot]
+```
+
+That is especially useful now that changelog maintenance itself can create automated pull requests.
+
 ---
 
 ## Important current behavior
@@ -1024,11 +1357,23 @@ It is used for repository-scoped operations such as:
 
 - editing pull requests
 - applying labels
+- creating and updating the automated changelog pull request
+- requesting auto-merge for that changelog pull request
 - publishing GitHub Packages
 - creating GitHub Releases
 - pushing documentation when appropriate
 
 Each workflow should request only the permissions it needs.
+
+For example, `changelog-master.yml` defaults to read-only contents access for validation. Its `update-changelogs` job separately requests:
+
+```yaml
+permissions:
+  contents: write
+  pull-requests: write
+```
+
+because that job must create/update a branch-backed pull request and request auto-merge.
 
 Examples include:
 
@@ -1096,6 +1441,8 @@ Examples include:
 - GitHub Pages configuration
 - branch protection
 - Actions permissions
+- whether Actions may create pull requests
+- auto-merge availability and branch rules
 - available GitHub labels
 - NuGet API credentials
 - GitHub Packages permissions
@@ -1132,7 +1479,11 @@ merge when validated
 
 For workflows that only execute on `master` or tags, some behavior cannot be fully exercised from a branch alone.
 
-In those cases, review the trigger and permissions particularly carefully before merging.
+`changelog-master.yml` is intentionally better behaved in this respect: changes to the changelog scripts, `cliff.toml`, release script, shared project groups, or the workflow itself trigger a **pull-request validation job** before the `master` write path is involved.
+
+Its actual automatic PR creation still occurs only after a qualifying push reaches `master`.
+
+For workflows without such a validation path, review the trigger and permissions particularly carefully before merging.
 
 ---
 
@@ -1173,11 +1524,19 @@ Examples currently used by Gondwana include actions such as:
 ```text
 actions/checkout
 actions/setup-dotnet
+actions/setup-node
 actions/upload-artifact
 actions/labeler
+actions/github-script
+taiki-e/install-action
+peter-evans/create-pull-request
 ```
 
-When changing an action version, review its release notes and required runtime versions rather than simply changing the number because a newer one exists.
+Some first-party actions are referenced by release tag, while the changelog workflow pins important third-party actions to exact commit SHAs.
+
+For example, the `git-cliff` installer and changelog-PR action are deliberately pinned rather than floating automatically to whatever a future tag happens to contain.
+
+When changing an action version or pinned commit, review its release notes, required runtime versions, and trust implications rather than simply changing the number because a newer one exists.
 
 Infrastructure should be boring.
 
@@ -1278,6 +1637,41 @@ Check the individual package push messages before assuming the entire release wa
 
 ---
 
+### Changelog automation failures
+
+For failures in `changelog-master.yml`, first identify whether the failed job was:
+
+```text
+validate-changelog-script
+```
+
+or:
+
+```text
+update-changelogs
+```
+
+Validation failures commonly indicate:
+
+- a preview unexpectedly modified files
+- a second generator run produced different bytes
+- released history changed during an `[Unreleased]` refresh
+- a missing changelog did not bootstrap correctly
+- `-Tag` did not replace the current section as expected
+- `git-cliff` produced output that no longer matches the scripts' assumptions
+
+Update-job failures commonly involve:
+
+- `git-cliff` installation or generation
+- a generator changing something other than a `CHANGELOG.md`
+- permission to create or update the automation branch/PR
+- repository auto-merge settings
+- branch protection or required checks preventing the requested auto-merge
+
+The workflow's design intentionally turns these assumptions into explicit failures instead of silently writing questionable changelog output.
+
+---
+
 ### Documentation failures
 
 Check:
@@ -1315,6 +1709,7 @@ The simplest way to think about Gondwana's GitHub automation is:
 | Concern | Source |
 |---|---|
 | Does Gondwana build and test? | `workflows/ci-master.yml` |
+| Are running root/project changelogs current? | `workflows/changelog-master.yml` |
 | Can API docs be regenerated? | `workflows/docs.yml` |
 | What labels should a PR receive? | `workflows/labeler.yml` + `.github/labeler.yml` |
 | Should PR metadata be normalized? | `workflows/format-pr-title.yml` |
@@ -1327,10 +1722,15 @@ Or, more compactly:
 Pull Request
 ├── label it
 ├── normalize its metadata
-└── build + test it
+├── build + test it
+└── if changelog infrastructure changed:
+        validate changelog generation
 
 master
-├── build + test
+├── build + test normal code changes
+├── refresh root + project [Unreleased] sections
+│       └── automation PR
+│             └── requested squash auto-merge
 └── publish docs when docs change
 
 v* tag
@@ -1341,6 +1741,22 @@ v* tag
     └── regenerate API docs
 ```
 
+The changelog workflow is the bridge between ordinary development and formal releases:
+
+```text
+commits on master
+      ↓
+running [Unreleased]
+      ↓
+release.ps1
+      ↓
+versioned changelog section
+      ↓
+v* tag
+      ↓
+release.yml
+```
+
 These files are not part of the Gondwana engine runtime.
 
-They are the machinery around the engine that keeps builds repeatable, pull requests organized, documentation current, and releases reproducible.
+They are the machinery around the engine that keeps builds repeatable, pull requests organized, changelogs current, documentation published, and releases reproducible.
