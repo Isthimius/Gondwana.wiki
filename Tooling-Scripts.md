@@ -4,7 +4,9 @@ They live under:
 
 ```text
 Tooling/scripts/
+├── Changelog-ProjectGroups.ps1
 ├── Generate-Project-Changelogs.ps1
+├── Generate-Root-Changelog.ps1
 ├── Reinstall-Gondwana-Cli.ps1
 ├── Reinstall-Gondwana-Templates.ps1
 ├── Setup-Gondwana-Dev.ps1
@@ -25,6 +27,8 @@ Their purpose is to make common repository operations repeatable instead of rely
 - [Reinstall-Gondwana-Cli.ps1](#reinstall-gondwana-clips1)
 - [Reinstall-Gondwana-Templates.ps1](#reinstall-gondwana-templatesps1)
 - [Generate-Project-Changelogs.ps1](#generate-project-changelogsps1)
+- [Generate-Root-Changelog.ps1](#generate-root-changelogps1)
+- [Changelog-ProjectGroups.ps1](#changelog-projectgroupsps1)
 - [release.ps1](#releaseps1)
 - [How the release scripts fit together](#how-the-release-scripts-fit-together)
 - [Local packages and caching](#local-packages-and-caching)
@@ -41,6 +45,8 @@ Their purpose is to make common repository operations repeatable instead of rely
 | Test changes to the `gondwana` CLI locally | `Reinstall-Gondwana-Cli.ps1` |
 | Test changes to Gondwana `dotnet new` templates locally | `Reinstall-Gondwana-Templates.ps1` |
 | Generate or preview project-specific changelogs | `Generate-Project-Changelogs.ps1` |
+| Generate or preview the grouped root changelog | `Generate-Root-Changelog.ps1` |
+| Define the project/area groups used by the root changelog | `Changelog-ProjectGroups.ps1` |
 | Prepare and start an official Gondwana release | `release.ps1` |
 
 A useful distinction is:
@@ -56,12 +62,22 @@ Reinstall-*.ps1
 
 Generate-Project-Changelogs.ps1
         │
-        └── maintains release history
+        └── maintains per-project changelogs
+
+Generate-Root-Changelog.ps1
+        │
+        └── maintains the grouped repository changelog
+
+Changelog-ProjectGroups.ps1
+        │
+        └── supplies shared root-changelog grouping rules
 
 release.ps1
         │
-        └── initiates an official release
+        └── freezes current changelogs into a release and creates the tag
 ```
+
+`Changelog-ProjectGroups.ps1` is a support file rather than a script a maintainer normally runs directly.
 
 ---
 
@@ -679,7 +695,7 @@ may instead want to know:
 
 > What changed in Gondwana.WinForms?
 
-`Generate-Project-Changelogs.ps1` creates those project-specific histories.
+`Generate-Project-Changelogs.ps1` creates and maintains those project-specific histories.
 
 ---
 
@@ -750,35 +766,51 @@ For both projects, the answer is yes.
 
 The script contains a default project list covering Gondwana library and tooling projects.
 
-Demos and the unit-test project are intentionally excluded from this per-project changelog generation.
+Demos and test-only projects are intentionally excluded from per-project changelog generation.
 
-The root `CHANGELOG.md` remains the canonical repository-wide release history.
+The repository-level `CHANGELOG.md` remains the canonical repository-wide history, while the project changelogs provide package- and component-specific views of the same Git history.
 
 ---
 
-## New vs existing changelogs
+## Released history vs generated current state
 
-When a project has no changelog yet, the script uses `git-cliff` in normal output mode so the initial changelog header is generated.
+`Generate-Project-Changelogs.ps1` treats **released history in an existing changelog as authoritative** and the current development section as **generated state**.
 
-Conceptually:
+When a project has no `CHANGELOG.md` yet, or the file is empty, the script bootstraps the complete project history from Git:
 
 ```text
 no CHANGELOG.md
       ↓
-create complete changelog
+generate complete tagged history
+      +
+generate current untagged changes
+      ↓
+create CHANGELOG.md
 ```
 
-For an existing changelog, it uses prepend behavior:
+Without `-Tag`, the current commits appear under:
+
+```markdown
+# [Unreleased]
+```
+
+If `-Tag vX.Y.Z` is supplied during bootstrap, those current commits are written under that version instead, while older Git tags remain as historical version sections.
+
+For an existing changelog, the script does **not** regenerate released sections. It removes only a leading `[Unreleased]` section, regenerates the current commit range from Git, and joins that generated section back to the untouched released history:
 
 ```text
 existing CHANGELOG.md
       ↓
-prepend newest release
+preserve released history exactly
       ↓
-retain previous history
+remove leading [Unreleased]
+      ↓
+regenerate commits since latest tag
+      ↓
+insert fresh [Unreleased] or -Tag section
 ```
 
-This keeps newest releases at the top.
+This makes normal `[Unreleased]` refreshes idempotent: running the generator repeatedly against unchanged Git history should produce the same changelog rather than stacking duplicate current sections.
 
 ---
 
@@ -787,22 +819,24 @@ This keeps newest releases at the top.
 The safest way to inspect what the script would generate is:
 
 ```powershell
-.\Tooling\scripts\Generate-Project-Changelogs.ps1 `
-    -Unreleased `
-    -PreviewOnly
+.\Tooling\scripts\Generate-Project-Changelogs.ps1 -PreviewOnly
 ```
 
-`-PreviewOnly` writes the generated result to the console and does not modify the changelog files.
+`-PreviewOnly` prints the complete resulting changelogs and does not modify files on disk.
 
 ---
 
 ## Generating unreleased changelogs
 
-To actually write the current unreleased changes:
+Unreleased generation is the script's normal behavior. There is no caller-facing `-Unreleased` switch.
+
+To refresh the current project changelogs:
 
 ```powershell
-.\Tooling\scripts\Generate-Project-Changelogs.ps1 -Unreleased
+.\Tooling\scripts\Generate-Project-Changelogs.ps1
 ```
+
+For each existing project changelog, the leading `[Unreleased]` section is regenerated from commits since the latest Git tag while released history remains untouched.
 
 ---
 
@@ -811,12 +845,12 @@ To actually write the current unreleased changes:
 A version can be supplied explicitly:
 
 ```powershell
-.\Tooling\scripts\Generate-Project-Changelogs.ps1 `
-    -Tag v1.2.3 `
-    -Unreleased
+.\Tooling\scripts\Generate-Project-Changelogs.ps1 -Tag v1.2.3
 ```
 
-The release script uses this form when preparing an official Gondwana release.
+When `-Tag` is supplied, the current unreleased commit range is written under that release version rather than `[Unreleased]`.
+
+`release.ps1` uses this behavior when preparing an official Gondwana release.
 
 ---
 
@@ -829,8 +863,7 @@ For development or testing, a subset can be requested:
     -Projects @(
         "Gondwana",
         "Gondwana.WinForms"
-    ) `
-    -Unreleased
+    )
 ```
 
 ---
@@ -839,13 +872,182 @@ For development or testing, a subset can be requested:
 
 | Parameter | Purpose |
 |---|---|
-| `-Tag` | Version tag passed to `git-cliff` |
-| `-Unreleased` | Restrict output to changes since the previous release |
-| `-PreviewOnly` | Print output without changing files |
+| `-Tag` | Stamp the current unreleased commits with a version such as `v1.2.3` |
+| `-PreviewOnly` | Print the complete resulting changelogs without changing files |
 | `-Projects` | Override the default project list |
 | `-CliffConfigPath` | Use a different `cliff.toml` configuration |
 
+The script writes generated content through temporary files. A failed `git-cliff` invocation therefore does not need to overwrite an existing project changelog first.
+
 If any `git-cliff` operations fail, the script collects the failed project names and reports them when processing finishes.
+
+---
+
+# `Generate-Root-Changelog.ps1`
+
+The root changelog has a different job from an individual project changelog.
+
+It answers:
+
+> What has changed across Gondwana as a repository, organized by project or repository area?
+
+`Generate-Root-Changelog.ps1` maintains the leading derived section of the canonical root:
+
+```text
+CHANGELOG.md
+```
+
+while preserving all existing released history.
+
+---
+
+## Grouped root output
+
+The root generator loads its project and repository-area definitions from:
+
+```text
+Tooling/scripts/Changelog-ProjectGroups.ps1
+```
+
+It then asks `git-cliff` for the current commits matching each group's include paths.
+
+The result is grouped beneath the current release heading:
+
+```markdown
+# [Unreleased]
+
+## Gondwana
+
+### Added
+- ...
+
+## Gondwana.WinForms
+
+### Fixed
+- ...
+
+## Build / Repository
+
+### Maintenance
+- ...
+```
+
+A commit may intentionally appear under multiple groups when it changes multiple areas.
+
+---
+
+## Refreshing the root `[Unreleased]` section
+
+Normal usage is:
+
+```powershell
+.\Tooling\scripts\Generate-Root-Changelog.ps1
+```
+
+The script:
+
+1. reads the existing root `CHANGELOG.md`
+2. generates the grouped current commit range since the latest Git tag
+3. replaces any leading `[Unreleased]` section
+4. preserves the existing versioned release history
+
+Conceptually:
+
+```text
+existing root CHANGELOG.md
+        ↓
+preserve released history
+        ↓
+regenerate grouped current range
+        ↓
+replace leading [Unreleased]
+```
+
+Unlike the project generator, the root generator deliberately does **not** bootstrap a missing changelog. The canonical root `CHANGELOG.md` must already exist and contain a recognized `[Unreleased]` or versioned release heading.
+
+---
+
+## Previewing the root changelog
+
+To preview the complete resulting file without writing it:
+
+```powershell
+.\Tooling\scripts\Generate-Root-Changelog.ps1 -PreviewOnly
+```
+
+For release orchestration, `release.ps1` also uses the internal:
+
+```text
+-SectionOnly
+```
+
+mode to obtain only the generated current section for the pre-deployment release-notes preview.
+
+---
+
+## Converting the root section to a release
+
+Supplying a tag converts the current grouped range into a versioned release section:
+
+```powershell
+.\Tooling\scripts\Generate-Root-Changelog.ps1 -Tag v1.2.3
+```
+
+The heading becomes conceptually:
+
+```markdown
+# [v1.2.3] - 2026-09-01
+```
+
+and the grouped project/area structure remains the same.
+
+When a previous tag exists, a tagged root section also includes a GitHub comparison link for the full changelog range.
+
+---
+
+## Root changelog parameters
+
+| Parameter | Purpose |
+|---|---|
+| `-Tag` | Stamp the generated current section with a release version |
+| `-PreviewOnly` | Print the complete resulting root changelog without modifying it |
+| `-SectionOnly` | Return only the generated current section; used internally by `release.ps1` |
+| `-ChangelogPath` | Use a different root changelog path |
+| `-CliffConfigPath` | Use a different `cliff.toml` configuration |
+
+---
+
+# `Changelog-ProjectGroups.ps1`
+
+`Changelog-ProjectGroups.ps1` is a shared support file for grouped root changelog generation.
+
+It defines:
+
+```text
+project / area name
+        +
+one or more git-cliff include paths
+```
+
+for entries such as:
+
+- Gondwana
+- audio packages
+- Avalonia
+- Blazor
+- hosting
+- SDL2 input
+- video
+- widgets
+- WinForms
+- CLI, MCP, templates, Studio, and other tooling
+- Build / Repository
+
+The `Build / Repository` group includes repository infrastructure such as GitHub workflows, `Tooling/scripts`, shared build files, versioning files, solution files, and the repository README.
+
+The file is dot-sourced by `Generate-Root-Changelog.ps1`; it is **not intended to be run directly**.
+
+Keeping the group definitions in one place matters because both running `[Unreleased]` generation and tagged release generation must use the same grouping rules.
 
 ---
 
@@ -872,11 +1074,14 @@ flowchart TD
     DEV[release.ps1] --> CHECKS[Pre-flight checks]
     CHECKS --> TESTS[Gondwana.Tests]
     TESTS --> VERSION[NBGV version]
-    VERSION --> NOTES[Generate changelogs]
-    NOTES --> CONFIRM[Type DEPLOY]
-    CONFIRM --> COMMIT[Commit changelog changes]
-    COMMIT --> TAG[Create vX.Y.Z tag]
-    TAG --> PUSH[Push tag to GitHub]
+    VERSION --> PREVIEW[Generate root release-notes preview]
+    PREVIEW --> CONFIRM[Type DEPLOY]
+    CONFIRM --> ROOT[Generate root vX.Y.Z section]
+    ROOT --> PROJECTS[Generate project vX.Y.Z sections]
+    PROJECTS --> COMMIT[Commit changelog changes]
+    COMMIT --> VERIFY[Re-verify NBGV version]
+    VERIFY --> TAG[Create vX.Y.Z tag]
+    TAG --> PUSH[Atomically push branch + tag]
 
     PUSH --> ACTIONS[GitHub Actions release.yml]
     ACTIONS --> GH[GitHub Release]
@@ -886,6 +1091,8 @@ flowchart TD
 ```
 
 The local script and the GitHub workflow therefore form two halves of one release system.
+
+The atomic push is important: the versioned changelog commit and its Git tag are published to the remote as one transaction. If either ref is rejected, neither remote ref is updated.
 
 ---
 
@@ -967,7 +1174,17 @@ The release version is therefore derived from the repository's versioning config
 
 # Release changelogs
 
-The release script creates a grouped root release section.
+The root release section is generated by:
+
+```text
+Generate-Root-Changelog.ps1
+```
+
+using the shared groups defined in:
+
+```text
+Changelog-ProjectGroups.ps1
+```
 
 It organizes changes by project or repository area, including sections such as:
 
@@ -988,6 +1205,8 @@ Each group asks `git-cliff` for changes touching the paths assigned to that grou
 Groups are deliberately allowed to overlap.
 
 A commit affecting two components can belong under both component headings.
+
+The same root generator and group definitions are used for both the running `[Unreleased]` section and the eventual tagged release section. This prevents development-time and release-time changelog grouping from drifting apart.
 
 ---
 
@@ -1069,27 +1288,43 @@ The command sits immediately before operations that can ultimately result in an 
 
 # Root and project changelogs
 
-After confirmation, the script updates the root:
+After confirmation, `release.ps1` invokes both changelog generators with the resolved version tag.
+
+First:
 
 ```text
-CHANGELOG.md
+Generate-Root-Changelog.ps1 -Tag vX.Y.Z
 ```
 
-and then invokes:
+replaces the root `[Unreleased]` block with the grouped versioned release section.
+
+Then:
 
 ```text
-Generate-Project-Changelogs.ps1
+Generate-Project-Changelogs.ps1 -Tag vX.Y.Z
 ```
 
-to update individual project changelogs.
+replaces each project's running `[Unreleased]` section with its project-specific versioned release section.
 
-It stages all generated changelog changes and creates a commit with a message of the form:
+The root and project changelogs therefore provide complementary views:
+
+```text
+root CHANGELOG.md
+    └── canonical repository-wide grouped history
+
+project CHANGELOG.md files
+    └── project/package-specific histories
+```
+
+The script stages the root changelog and discovered project changelogs, then creates a commit with a message of the form:
 
 ```text
 docs: update changelog for vX.Y.Z
 ```
 
-That commit is pushed to the required branch before the tag is created.
+If generation produces no changelog changes, no changelog commit is created.
+
+The release commit is **not pushed by itself**. The branch update and release tag are pushed together later as one atomic Git operation.
 
 ---
 
@@ -1127,13 +1362,23 @@ For example:
 v1.4.2
 ```
 
-The script checks both local and remote tag state.
+Before creating it, the script refreshes local knowledge of remote tags and checks both local and remote state.
 
-If the same version tag already exists, the current script deliberately removes and replaces it before pushing the new tag.
+If the same version tag already exists, the script recreates the local tag at the current release commit and uses a forced tag refspec when the remote tag must be replaced.
 
-That is powerful behavior and is one reason `release.ps1` should be treated as release infrastructure rather than a casual utility script.
+The branch and tag are then pushed together with an atomic Git push:
 
-Once the tag is pushed:
+```text
+release commit at HEAD
+        +
+vX.Y.Z tag at HEAD
+        ↓
+git push --atomic
+```
+
+If either ref update is rejected, the remote branch and remote tag are both left unchanged. This prevents a versioned changelog commit from reaching `master` without its corresponding release tag, or vice versa.
+
+Once the atomic push succeeds:
 
 ```text
 GitHub receives vX.Y.Z
@@ -1179,15 +1424,34 @@ when satisfied.
 
 # How the release scripts fit together
 
-There are three different pieces involved in Gondwana's changelog/release system:
+Gondwana's changelog/release system now has several cooperating pieces:
 
 ```text
+Changelog-ProjectGroups.ps1
+Generate-Root-Changelog.ps1
 Generate-Project-Changelogs.ps1
+.github/workflows/changelog-master.yml
 release.ps1
 .github/workflows/release.yml
 ```
 
-Their responsibilities are different.
+Their responsibilities are deliberately separated.
+
+### `Changelog-ProjectGroups.ps1`
+
+Answers:
+
+> Which project and repository areas should appear in the grouped root changelog, and which paths belong to each one?
+
+It provides shared grouping configuration and is not run directly.
+
+### `Generate-Root-Changelog.ps1`
+
+Answers:
+
+> What changed across Gondwana as a whole since the latest tag?
+
+It maintains the grouped root `[Unreleased]` section during development and converts that same current range into a versioned root release section when `-Tag` is supplied.
 
 ### `Generate-Project-Changelogs.ps1`
 
@@ -1195,7 +1459,27 @@ Answers:
 
 > What changed in each individual project?
 
-and writes the corresponding project changelogs.
+It maintains the corresponding project changelogs, preserving released history and regenerating the current development range.
+
+### GitHub Actions `changelog-master.yml`
+
+Answers:
+
+> New development changes reached `master`. Do the running changelogs need to be refreshed?
+
+After a non-changelog push to `master`, it runs both changelog generators.
+
+If the generated files changed, the workflow opens or updates an automation pull request on:
+
+```text
+automation/update-changelogs
+```
+
+containing only `CHANGELOG.md` files and enables auto-merge for that PR.
+
+Changelog-only pushes are ignored, which prevents the automation from recursively triggering itself. The update job is also concurrency-grouped so a newer master update can supersede an older in-progress changelog refresh.
+
+The same workflow also validates changelog behavior on relevant pull requests, including preview safety, idempotence, root grouping, missing project changelog bootstrap, and tagged generation.
 
 ### `release.ps1`
 
@@ -1203,7 +1487,7 @@ Answers:
 
 > Is the repository ready to release, what version is it, and what release tag should be pushed?
 
-It performs local validation, writes changelogs, commits them, and creates the tag.
+It performs local validation, previews the root release notes, freezes root and project current sections under the NBGV-derived version, commits them, creates the tag, and atomically pushes the branch and tag.
 
 ### GitHub Actions `release.yml`
 
@@ -1213,24 +1497,47 @@ Answers:
 
 It performs the remote release build and publication.
 
-Together:
+During normal development:
 
 ```text
-git history
-    ↓
-git-cliff
-    ↓
+commit reaches master
+       ↓
+changelog-master.yml
+       ↓
+Generate-Root-Changelog.ps1
+       +
+Generate-Project-Changelogs.ps1
+       ↓
+automation changelog PR
+       ↓
+auto-merge
+       ↓
+root + project [Unreleased] sections stay current
+```
+
+During a release:
+
+```text
 release.ps1
-    ├── root changelog
-    ├── project changelogs
+    ├── root vX.Y.Z section
+    ├── project vX.Y.Z sections
     ├── changelog commit
     └── vX.Y.Z tag
              ↓
-        GitHub Actions
+       atomic push
+             ↓
+        release.yml
              ├── GitHub Release
              ├── NuGet
              ├── GitHub Packages
              └── API documentation
+```
+
+The central distinction is:
+
+```text
+normal development → refresh derived [Unreleased] state
+release            → freeze that state into vX.Y.Z and publish it
 ```
 
 ---
@@ -1359,7 +1666,7 @@ before a real deployment.
 
 # Mental model
 
-The scripts fall into three layers.
+The scripts fall into three main layers, with GitHub Actions automating the changelog and publication boundaries.
 
 ```text
 DEVELOPMENT ENVIRONMENT
@@ -1371,18 +1678,41 @@ LOCAL ITERATION
 └── Reinstall-Gondwana-Templates.ps1
         test unpublished local packages
 
-RELEASE MANAGEMENT
+CHANGELOG / RELEASE MANAGEMENT
+├── Changelog-ProjectGroups.ps1
+│       defines root changelog grouping
+├── Generate-Root-Changelog.ps1
+│       maintains repository-wide history
 ├── Generate-Project-Changelogs.ps1
+│       maintains project-specific history
 └── release.ps1
-        prepare repository history and start deployment
+        freezes current history into a version and starts deployment
+```
+
+Around those scripts, GitHub Actions provides two automation boundaries:
+
+```text
+master commit
+    ↓
+changelog-master.yml
+    ↓
+refresh root + project [Unreleased]
+    ↓
+automation PR / auto-merge
+
+release tag
+    ↓
+release.yml
+    ↓
+build and publish the release
 ```
 
 Or, even more simply:
 
 > **Setup** prepares the developer.  
 > **Reinstall** scripts test local tooling.  
-> **Changelog** records what changed.  
-> **Release** turns that history into a versioned deployment.
+> **Changelog** keeps current development history derived from Git.  
+> **Release** freezes that history into a versioned deployment.
 
 None of these scripts are required to run a Gondwana game.
 
