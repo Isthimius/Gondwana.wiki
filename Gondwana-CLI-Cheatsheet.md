@@ -31,14 +31,19 @@ After installation the `gondwana` command is available in any terminal.
 | Command | Description |
 |---|---|
 | [`gondwana help`](#-gondwana-help) | Show a summary of all available commands. |
-| [`gondwana doctor`](#-gondwana-doctor) | Validate your local Gondwana development environment. Pass `--fix` to auto-fix issues. |
+| [`gondwana doctor`](#-gondwana-doctor) | Validate the machine and Gondwana development toolchain. Pass `--fix` to auto-fix supported issues. |
+| [`gondwana check`](#-gondwana-check) | Validate a Gondwana project's packages, resources, and configuration. |
+| [`gondwana upgrade`](#-gondwana-upgrade) | Upgrade the Gondwana package family referenced by a project. |
+| [`gondwana add <feature>`](#-gondwana-add) | Add a supported Gondwana feature package at the project's existing version. |
 | [`gondwana info`](#-gondwana-info) | Show information about the Gondwana project in the current directory. |
-| [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, extract, and generate keys for Gondwana asset files. |
-| [`gondwana pack <source> <output>`](#-gondwana-pack) | Pack a directory of files into an asset bundle (shorthand for `gondwana assets pack`). |
-| [`gondwana new <winforms\|avalonia\|blazor> <name>`](#-gondwana-new) | Scaffold a new WinForms, Avalonia, or Blazor WebAssembly Gondwana project. |
-| [`gondwana run [<subcommand>]`](#-gondwana-run) | Run the desktop project by default, or run a supported subcommand such as `blazor`. |
-| [`gondwana publish [<subcommand>]`](#-gondwana-publish) | Publish the desktop project by default, or publish a supported target such as `blazor` or `itch`. |
-| [`gondwana deploy [<subcommand>]`](#-gondwana-deploy) | Deploy the Blazor/WebAssembly project by default, or deploy a supported target such as `itch`. |
+| [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, validate, unpack, and generate keys for asset bundles. |
+| [`gondwana tilesheet <subcommand>`](#-gondwana-tilesheet) | Inspect and validate Gondwana `.gts` tilesheet definitions. |
+| [`gondwana pack <source> <output>`](#-gondwana-pack) | Pack a directory into an asset bundle (shorthand for `gondwana assets pack`). |
+| [`gondwana new <winforms\|avalonia\|blazor> <name>`](#-gondwana-new) | Scaffold a WinForms, Avalonia, or Blazor WebAssembly/WebGL Gondwana project. |
+| [`gondwana run [<subcommand>]`](#-gondwana-run) | Run the desktop project by default, or run the Blazor/WebGL target. |
+| [`gondwana publish [<subcommand>]`](#-gondwana-publish) | Publish the desktop project by default, or publish Blazor/WebGL or an itch.io package. |
+| [`gondwana deploy [<subcommand>]`](#-gondwana-deploy) | Deploy Blazor/WebGL output by default, or deploy to itch.io. |
+| [`gondwana serve`](#-gondwana-serve) | Serve an existing published browser build locally with the correct WASM headers. |
 | [`gondwana templates <subcommand>`](#-gondwana-templates) | Manage Gondwana `dotnet new` templates. |
 
 ---
@@ -53,30 +58,141 @@ Prints a formatted table of all available commands with short descriptions, then
 
 ## 📜 `gondwana doctor`
 
-Checks the local environment for all Gondwana prerequisites (.NET SDK, templates, release/deploy tooling, native libraries).
+Checks the machine and development toolchain. This is the broad environment check; use [`gondwana check`](#-gondwana-check) to inspect one project.
 
 | Option | Description |
 |---|---|
-| `--fix` | Automatically fix issues that can be resolved without manual steps. After applying fixes, all checks are re-run and the updated results are displayed. |
+| `--fix` | Automatically fix supported issues, then rerun all checks and display the updated results. |
+
+Checks performed:
+
+- Git and its version
+- .NET SDK and its version (.NET 8 or later is required)
+- the repository-local `nbgv` tool
+- the Gondwana CLI global tool
+- Gondwana templates (`gondwana-winforms`, `gondwana-avalonia`, and `gondwana-blazor`)
+- the `wasm-tools` workload
+- `git-cliff`
+- itch.io `butler`
+- SkiaSharp native binaries
+- SDL2 native binaries for `Gondwana.Input.SDL2`
+- LibVLC for `Gondwana.Video`
+
+A missing `wasm-tools` workload is a failure when the current directory contains a Blazor/WASM project; otherwise it is an optional warning. LibVLC may be reported as **Not checked** when the current project does not reference `Gondwana.Video`.
 
 Currently auto-fixable:
-- **Gondwana CLI** not installed → runs `dotnet tool install -g Gondwana.Cli`
-- **Gondwana Templates** missing → runs `dotnet new install Gondwana.Templates`; if already installed, `--fix` runs `dotnet new update` instead so newer local template packages are retained rather than downgraded
-- **wasm-tools** not installed → runs `dotnet workload install wasm-tools`
+
+- **Gondwana CLI** missing → runs `dotnet tool install -g Gondwana.Cli`
+- **Gondwana Templates** missing → runs `dotnet new install Gondwana.Templates`; when already installed, `--fix` runs `dotnet new update` so a newer local package is not downgraded
+- **wasm-tools** missing for a Blazor/WASM project → runs `dotnet workload install wasm-tools`
 - **git-cliff** on Windows → runs `winget install/upgrade --id orhun.git-cliff`
-- **butler** not installed → downloads the latest binary from the [itch.io broth CDN](https://itch.io/docs/butler/installing.html) and installs it to `%LOCALAPPDATA%\itch\butler` (Windows) or `~/.itch/butler` (Linux/macOS). Run `butler login` after installation to authenticate with itch.io.
+- **butler** missing → downloads the latest binary from the [itch.io broth CDN](https://itch.io/docs/butler/installing.html), trying `broth.itch.ovh` first and `broth.itch.zone` as fallback, and installs it to `%LOCALAPPDATA%\itch\butler` (Windows) or `~/.itch/butler` (Linux/macOS). Run `butler login` afterward to authenticate.
 
 **Examples**
-```
+
+```sh
 gondwana doctor
 gondwana doctor --fix
 ```
 
 ---
 
+## 📜 `gondwana check`
+
+Validates an existing Gondwana project. Without `--project`, the current directory must contain exactly one `.csproj`.
+
+| Option | Short | Default | Description |
+|---|---|---|---|
+| `--project <path>` | `-p` | *(current directory)* | Path to a `.csproj` or a directory containing exactly one `.csproj`. |
+| `--fix` | | `false` | Align older Gondwana packages to the project's explicitly declared stable `Gondwana` core version, then rerun the checks. |
+
+The report includes:
+
+- project name, locally declared target frameworks, and detected platform/host
+- Gondwana package and project references
+- package-version mismatches and mixed package/source references
+- optional hosting-package status
+- missing literal project, content, and resource references
+- browser-specific package and configuration warnings
+- asset bundles and loose `.gts` files found below the project directory
+
+Asset discovery excludes `bin`, `obj`, `.git`, `.vs`, `node_modules`, and directory links. Protected bundles produce a warning and should be checked separately with `gondwana assets validate --password`.
+
+`check --fix` is deliberately conservative. It never downgrades a reference, chooses a release track, adds optional hosting, or rewrites source code. If the project has no unambiguous stable core version to use, run `gondwana upgrade --version <version>` or edit the project manually.
+
+Failures return exit code `1`; warnings alone return `0`.
+
+**Examples**
+
+```sh
+gondwana check
+gondwana check -p ./src/MyGame
+gondwana check --fix
+```
+
+---
+
+## 📜 `gondwana upgrade`
+
+Upgrades all referenced Gondwana packages as a coordinated family. It changes package references only; it does not run restore or build.
+
+| Option | Short | Default | Description |
+|---|---|---|---|
+| `--project <path>` | `-p` | *(current directory)* | Path to a `.csproj` or a directory containing exactly one `.csproj`. |
+| `--version <version>` | | *(latest common stable)* | Use an exact version, including a prerelease when explicitly requested. |
+| `--dry-run` | | `false` | Print every proposed package/file change without writing files. |
+
+Without `--version`, the command queries NuGet.org and chooses the newest stable version available for every referenced Gondwana package. It refuses an automatic downgrade or a change away from a prerelease track. Passing `--version` works offline; the next normal NuGet restore determines whether that version is available and compatible.
+
+The command supports ordinary version attributes, `<Version>` children, simple shared version properties, `VersionOverride`, and straightforward central package management in the nearest `Directory.Packages.props`. A central edit can affect every project that consumes that entry, so its file path is shown in the preview.
+
+For safety, ambiguous or nonliteral MSBuild arrangements are refused rather than guessed. These include explicit imports, conditional or duplicate Gondwana references, unresolved/ranged versions, `Update`-only references, mixed source/package references, and shared properties also used by unrelated content.
+
+**Examples**
+
+```sh
+gondwana upgrade --dry-run
+gondwana upgrade --version 2.6.0 --dry-run
+gondwana upgrade --version 2.6.0 -p ./src/MyGame/MyGame.csproj
+```
+
+---
+
+## 📜 `gondwana add`
+
+Adds a supported feature package using the project's existing aligned Gondwana version. It adds the package reference only; application setup remains in your code.
+
+| Argument / Option | Short | Default | Description |
+|---|---|---|---|
+| `<feature>` | | | **Required.** `widgets`, `audio`, `midi`, `gamepad`, `video`, or `hosting`. |
+| `--project <path>` | `-p` | *(current directory)* | Path to a `.csproj` or a directory containing exactly one `.csproj`. |
+
+| Feature | Package selected on current `master` |
+|---|---|
+| `widgets` | `Gondwana.Widgets` |
+| `audio` | `Gondwana.Audio.Browser` for Blazor; desktop audio is already included in `Gondwana` core |
+| `midi` | `Gondwana.Audio.Midi` (desktop) |
+| `gamepad` | `Gondwana.Input.SDL2` (desktop; requires native SDL2) |
+| `video` | `Gondwana.Video` (desktop; requires native LibVLC) |
+| `hosting` | `Gondwana.WinForms.Hosting`, `Gondwana.Avalonia.Hosting`, or `Gondwana.Blazor.Hosting`, based on an unambiguous adapter |
+
+The command makes no change when the feature is already referenced. It refuses to guess a version for a non-Gondwana project or a platform-specific package when the adapter is ambiguous.
+
+**Examples**
+
+```sh
+gondwana add widgets
+gondwana add hosting -p ./src/MyGame
+gondwana add gamepad --project ./src/MyGame/MyGame.csproj
+```
+
+---
+
 ## 📜 `gondwana info`
 
-Reads the `.csproj` in the current directory and prints project metadata (name, target framework, Gondwana version, adapters, and discovered asset bundles). When multiple `.csproj` files are present, the first one alphabetically is used.
+Reads the `.csproj` in the current directory and prints its project name, target framework, detected host, Gondwana version, adapters, and discovered `.gaf`/`.assets` bundles.
+
+When multiple `.csproj` files are present, the command lists them, warns, and uses the first one alphabetically.
 
 *No arguments or options.*
 
@@ -86,10 +202,13 @@ Reads the `.csproj` in the current directory and prints project metadata (name, 
 
 | Subcommand | Description |
 |---|---|
-| `pack` | Pack a directory of files into an asset bundle. |
-| `list` | List all assets in a bundle. |
-| `extract` | Extract all assets from a bundle to a directory. |
-| `generate-keys` | Generate a C# constants class for all asset keys in a bundle. |
+| `pack` | Pack a directory into an asset bundle. |
+| `list` | List bundle entries with native asset type, stored name/path, and uncompressed byte count. |
+| `inspect` | Show bundle path, entry count, bundle size, and the same entry table as `list`. |
+| `validate` | Validate bundle integrity, keys, paths, and packed tilesheets. |
+| `unpack` | Safely extract bundle entries to a directory. |
+| `extract` | Alias for `assets unpack`. |
+| `generate-keys` | Generate a C# constants class for bundle keys. |
 
 ---
 
@@ -98,16 +217,17 @@ Reads the `.csproj` in the current directory and prints project metadata (name, 
 | Argument / Option | Short | Default | Description |
 |---|---|---|---|
 | `<source>` | | | **Required.** Source directory containing files to pack. |
-| `<output>` | | | **Required.** Output bundle file path (e.g. `game.assets` or `game.gaf`). |
-| `--type <name>` | `-t` | `Misc` | Default asset type for files whose type cannot be inferred from the extension. |
+| `<output>` | | | **Required.** Output bundle path, such as `game.assets` or `game.gaf`. |
+| `--type <name>` | `-t` | `Misc` | Default type for files whose type cannot be inferred from the extension. |
 | `--recurse` | `-r` | `true` | Recurse into subdirectories. |
-| `--append` | `-a` | `false` | Append to an existing bundle instead of overwriting it. By default the output file is deleted first so no stale entries survive a re-run. |
-| `--type-map <file>` | `-m` | *(built-in defaults)* | Path to a JSON file that maps asset types to file extensions. Optional. Resolution order: this flag → `gondwana-asset-types.json` in CWD → `gondwana-asset-types.json` next to the executable → built-in defaults. |
-| `--password <value>` | `-p` | *(none)* | Password-protect the bundle. Required when `--encrypt` is used. |
-| `--encrypt` | `-e` | `false` | Encrypt the bundle using AES-256. Requires `--password`. |
+| `--append` | `-a` | `false` | Append to an existing bundle. Without this option the output is replaced so stale entries do not survive a rerun. |
+| `--type-map <file>` | `-m` | *(built-in defaults)* | Optional JSON type-map file. Resolution order: this option → CWD config → executable config → built-in defaults. |
+| `--password <value>` | `-p` | *(none)* | Password-protect the bundle. Required with `--encrypt`. |
+| `--encrypt` | `-e` | `false` | Encrypt the bundle with AES-256. Requires `--password`. |
 
 **Examples**
-```
+
+```sh
 gondwana assets pack ./Assets ./game.assets
 gondwana assets pack ./Assets ./game.assets --append
 gondwana assets pack ./Assets ./game.assets -m ./my-types.json
@@ -119,14 +239,17 @@ gondwana assets pack ./Assets ./game.assets --password secret --encrypt
 
 ### `gondwana assets list <file>`
 
+Lists each entry's native asset type, stored name/path, and uncompressed byte count.
+
 | Argument / Option | Short | Description |
 |---|---|---|
-| `<file>` | | **Required.** Path to the asset bundle to inspect. |
-| `--type <name>` | `-t` | Filter output to assets of the specified type (e.g. `Image`, `Audio`, `Video`, `Font`, `Cursor`, `Svg`, `Misc`). |
-| `--password <value>` | `-p` | Password required to open a password-protected or encrypted bundle. |
+| `<file>` | | **Required.** Asset bundle to list. |
+| `--type <name>` | `-t` | Filter by `Image`, `Audio`, `Video`, `Font`, `Cursor`, `Svg`, or `Misc`. |
+| `--password <value>` | `-p` | Password required for a protected or encrypted bundle. |
 
-**Example**
-```
+**Examples**
+
+```sh
 gondwana assets list ./game.assets
 gondwana assets list ./game.assets -t Image
 gondwana assets list ./game.assets --password secret
@@ -134,20 +257,66 @@ gondwana assets list ./game.assets --password secret
 
 ---
 
-### `gondwana assets extract <file> <output>`
+### `gondwana assets inspect <file>`
+
+Shows the absolute bundle path, total entry count, bundle file size, and the same entry table as `assets list`.
+
+| Argument / Option | Short | Description |
+|---|---|---|
+| `<file>` | | **Required.** Asset bundle to inspect. |
+| `--type <name>` | `-t` | Filter the displayed entries by asset type. Summary counts still describe the complete bundle. |
+| `--password <value>` | `-p` | Password required for a protected or encrypted bundle. |
+
+**Examples**
+
+```sh
+gondwana assets inspect ./game.assets
+gondwana assets inspect ./game.assets -t Audio
+```
+
+`list` and `inspect` check archive structure and keys but skip the full integrity-data pass. Use `assets validate` for complete bundle validation.
+
+---
+
+### `gondwana assets validate <file>`
+
+Checks ZIP integrity/decryption, native entry keys, duplicate keys, portable safe paths, and packed GTS definitions. Packed tilesheets use their containing bundle when resolving image references. Other binary assets are integrity-checked but are not decoded as media.
+
+| Argument / Option | Short | Description |
+|---|---|---|
+| `<file>` | | **Required.** Asset bundle to validate. |
+| `--password <value>` | `-p` | Password required for a protected or encrypted bundle. |
+
+`--type` is not supported because validation always checks the complete bundle. Invalid bundles return exit code `1`.
+
+**Examples**
+
+```sh
+gondwana assets validate ./game.assets
+gondwana assets validate ./game.assets --password secret
+```
+
+---
+
+### `gondwana assets unpack <file> <output>`
+
+Safely extracts a bundle. `gondwana assets extract` is an exact alias.
 
 | Argument / Option | Short | Default | Description |
 |---|---|---|---|
-| `<file>` | | | **Required.** Path to the asset bundle to extract. |
-| `<output>` | | | **Required.** Directory to extract assets into. Created automatically if it does not exist. |
-| `--type <name>` | `-t` | *(all)* | Extract only assets of the specified type (e.g. `Image`, `Audio`). |
-| `--overwrite` | | `false` | Overwrite existing files in the output directory. |
-| `--password <value>` | `-p` | *(none)* | Password required to open a password-protected or encrypted bundle. |
+| `<file>` | | | **Required.** Asset bundle to unpack. |
+| `<output>` | | | **Required.** Destination directory; it is created when needed. |
+| `--type <name>` | `-t` | *(all)* | Extract only the specified asset type. |
+| `--overwrite` | | `false` | Replace existing destination files. |
+| `--password <value>` | `-p` | *(none)* | Password required for a protected or encrypted bundle. |
 
-**Example**
-```
-gondwana assets extract ./game.assets ./Extracted
-gondwana assets extract ./game.assets ./Extracted --overwrite -t Audio
+Extraction preflights every path and refuses traversal, symbolic links/junctions, ambiguous destination names, and existing files unless `--overwrite` is supplied. A failed preflight writes no files; an I/O failure during extraction can leave entries already written.
+
+**Examples**
+
+```sh
+gondwana assets unpack ./game.assets ./Extracted
+gondwana assets unpack ./game.assets ./Extracted --overwrite -t Audio
 gondwana assets extract ./game.assets ./Extracted --password secret
 ```
 
@@ -155,37 +324,64 @@ gondwana assets extract ./game.assets ./Extracted --password secret
 
 ### `gondwana assets generate-keys <file>`
 
-Generates a C# `public static class` containing one `public const string` per asset key, suitable for use at compile time.
+Generates a C# `public static class` containing one `public const string` per asset key, suitable for compile-time use.
 
 | Argument / Option | Short | Default | Description |
 |---|---|---|---|
-| `<file>` | | | **Required.** Path to the asset bundle to read keys from. |
-| `--output <file>` | `-o` | *(stdout)* | Output `.cs` file path. Prints to stdout if omitted. The destination directory is created automatically if it does not exist. |
-| `--namespace <ns>` | `-n` | *(none)* | C# namespace for the generated class. |
-| `--class <name>` | `-c` | `AssetKeys` | C# class name. |
-| `--password <value>` | `-p` | *(none)* | Password required to open a password-protected or encrypted bundle. |
-| `--include-loader` | `-l` | `false` | Add a `Load(string? password = null)` static method that instantiates an `AssetsFile` for the bundle. |
+| `<file>` | | | **Required.** Asset bundle whose keys will be read. |
+| `--output <file>` | `-o` | *(stdout)* | Destination `.cs` file. The directory is created automatically. |
+| `--namespace <ns>` | `-n` | *(none)* | Namespace for the generated class. |
+| `--class <name>` | `-c` | `AssetKeys` | Generated class name. |
+| `--password <value>` | `-p` | *(none)* | Password required for a protected or encrypted bundle. |
+| `--include-loader` | `-l` | `false` | Add a `Load(string? password = null)` method that creates an `AssetsFile`. |
 
 **Examples**
-```
+
+```sh
 gondwana assets generate-keys ./game.assets
 gondwana assets generate-keys ./game.assets -o ./Generated/AssetKeys.cs -n MyGame -c AssetKeys
-gondwana assets generate-keys ./game.assets --password secret
 gondwana assets generate-keys ./game.assets --include-loader -o ./Generated/AssetKeys.cs -n MyGame
+```
+
+---
+
+## 📜 `gondwana tilesheet`
+
+| Subcommand | Description |
+|---|---|
+| `info` | Show image, region, frame, collision, overhang, mask, and alpha metadata from a `.gts` file. |
+| `validate` | Validate a loose `.gts` definition and its referenced image/layout metadata. |
+
+### `gondwana tilesheet info <file.gts>`
+
+Prints tilesheet name and image source, image dimensions, region count, mask and premultiplied-alpha settings, and—for each region—its area, tile size, frame grid, explicit frame metadata count, collision type/insets, and overhang.
+
+### `gondwana tilesheet validate <file.gts>`
+
+Checks serialization, image references, layout and region bounds, tile dimensions, padding/margins, overhang, collision rectangles and types, duplicate regions/frame coordinates, and frame metadata outside the grid. Negative collision insets are valid expansion, and zero-sized collision geometry is permitted.
+
+Both commands use the engine's GTS serializer and shared layout validator. Loose image or bundle paths must remain inside the `.gts` directory; absolute paths, parent traversal, and links are rejected. A loose definition containing only `Image.AssetEntryName` needs bundle context and should be validated through `gondwana assets validate` instead.
+
+Failures return exit code `1`.
+
+**Examples**
+
+```sh
+gondwana tilesheet info ./Assets/forest.gts
+gondwana tilesheet validate ./Assets/forest.gts
 ```
 
 ---
 
 ## 📜 `gondwana pack`
 
-Top-level shorthand for [`gondwana assets pack`](#gondwana-assets-pack-source-output). Accepts exactly the same arguments and options.
+Top-level shorthand for [`gondwana assets pack`](#gondwana-assets-pack-source-output). It accepts the same arguments and options.
 
 **Examples**
-```
+
+```sh
 gondwana pack ./Assets ./game.assets
 gondwana pack ./Assets ./game.assets --append
-gondwana pack ./Assets ./game.assets -m ./my-types.json
-gondwana pack ./Assets ./game.assets --password secret
 gondwana pack ./Assets ./game.assets --password secret --encrypt
 ```
 
@@ -195,22 +391,23 @@ gondwana pack ./Assets ./game.assets --password secret --encrypt
 
 | Subcommand | Description |
 |---|---|
-| `winforms` | Create a new WinForms Gondwana project. |
-| `avalonia` | Create a new Avalonia Gondwana project (Windows, macOS, Linux). |
-| `blazor` | Create a new Blazor WebAssembly Gondwana project for browser. |
+| `winforms` | Create a WinForms Gondwana project. |
+| `avalonia` | Create an Avalonia Gondwana project for Windows, macOS, and Linux. |
+| `blazor` | Create a Blazor WebAssembly project using Gondwana's GPU-backed WebGL renderer. |
 
 ### `gondwana new winforms <name>`
 
-If a `.sln` already exists in the output directory, adds the generated project to it; otherwise creates `<name>.sln` and adds the project.
+If a `.sln` exists in the output directory, the generated project is added to it; otherwise `<name>.sln` is created and the project is added.
 
 | Argument / Option | Short | Default | Description |
 |---|---|---|---|
-| `<name>` | | | **Required.** Name of the new project. |
-| `--output <dir>` | `-o` | | Directory to place the generated output in. Defaults to a new folder named `<name>` in the current directory. |
-| `--backbuffer <type>` | `-b` | `bitmap` | Backbuffer type: `bitmap` (CPU-based, default) or `gpu` (OpenGL-accelerated). |
+| `<name>` | | | **Required.** New project name. |
+| `--output <dir>` | `-o` | `./<name>` | Output directory. |
+| `--backbuffer <type>` | `-b` | `bitmap` | `bitmap` for the CPU/Skia path or `gpu` for OpenGL acceleration. |
 
-**Example**
-```
+**Examples**
+
+```sh
 gondwana new winforms MyGame
 gondwana new winforms MyGame -o ./projects/MyGame
 gondwana new winforms MyGame --backbuffer gpu
@@ -220,16 +417,17 @@ gondwana new winforms MyGame --backbuffer gpu
 
 ### `gondwana new avalonia <name>`
 
-If a `.sln` already exists in the output directory, adds the generated project to it; otherwise creates `<name>.sln` and adds the project.
+If a `.sln` exists in the output directory, the generated project is added to it; otherwise `<name>.sln` is created and the project is added.
 
 | Argument / Option | Short | Default | Description |
 |---|---|---|---|
-| `<name>` | | | **Required.** Name of the new project. |
-| `--output <dir>` | `-o` | | Directory to place the generated output in. Defaults to a new folder named `<name>` in the current directory. |
-| `--backbuffer <type>` | `-b` | `bitmap` | Backbuffer type: `bitmap` (CPU-based, default) or `gpu` (OpenGL-accelerated). |
+| `<name>` | | | **Required.** New project name. |
+| `--output <dir>` | `-o` | `./<name>` | Output directory. |
+| `--backbuffer <type>` | `-b` | `bitmap` | `bitmap` for the CPU/Skia path or `gpu` for OpenGL acceleration. |
 
-**Example**
-```
+**Examples**
+
+```sh
 gondwana new avalonia MyGame
 gondwana new avalonia MyGame -o ./projects/MyGame
 gondwana new avalonia MyGame --backbuffer gpu
@@ -239,80 +437,67 @@ gondwana new avalonia MyGame --backbuffer gpu
 
 ### `gondwana new blazor <name>`
 
-If a `.sln` already exists in the output directory, adds the generated project to it; otherwise creates `<name>.sln` and adds the project.
+Scaffolds a `net8.0-browser` Blazor WebAssembly project using Gondwana's GPU-backed WebGL renderer. The CLI does not expose the retained CPU bitmap renderer as a normal project option.
 
 | Argument / Option | Short | Default | Description |
 |---|---|---|---|
-| `<name>` | | | **Required.** Name of the new project. |
-| `--output <dir>` | `-o` | | Directory to place the generated output in. Defaults to a new folder named `<name>` in the current directory. |
+| `<name>` | | | **Required.** New project name. |
+| `--output <dir>` | `-o` | `./<name>` | Output directory. |
 
-**Example**
-```
+The project includes `Program.cs`, `App.razor`, `Pages/Index.razor`, `GameRenderSurface.razor` wrapping `BlazorGpuRenderSurfaceComponent`, a `BlazorGpuGameHost` subclass, `wwwroot/index.html`, and references to `Gondwana.Blazor`, `Gondwana.Blazor.Hosting`, and `Gondwana.Audio.Browser`.
+
+**Examples**
+
+```sh
 gondwana new blazor MyGame
 gondwana new blazor MyGame -o ./projects/MyGame
+cd MyGame
+gondwana run blazor
 ```
-
-Scaffolds a Blazor WebAssembly project targeting `net8.0-browser` for browser deployment.
-Includes `Program.cs`, `App.razor`, `Pages/Index.razor`, `GameRenderSurface.razor` (wrapping `BlazorBitmapRenderSurfaceComponent`), `MyGameHost.cs`, `wwwroot/index.html`, and the `Gondwana.Blazor`, `Gondwana.Blazor.Hosting`, and `Gondwana.Audio.Browser` package references. The `gondwana-audio.js` file is automatically included via the `Gondwana.Audio.Browser` NuGet package.
-
-After scaffolding, start the Blazor dev server:
-```
-dotnet run
-```
-
-Build and publish for deployment:
-```
-dotnet workload install wasm-tools    # one-time per machine
-dotnet publish -c Release
-```
-
-Output is placed in `bin/Release/net8.0-browser/browser-wasm/AppBundle/`.
 
 ---
 
 ## 📜 `gondwana run`
 
-### `gondwana run` (desktop)
+### `gondwana run` (desktop default)
 
-Runs the desktop build of the project in the current directory.
+Runs the desktop target of a project.
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(current directory)* | Path to the `.csproj` or its parent directory. |
-| `--configuration <name>` | `-c` | `Debug` | Build configuration (`Debug`, `Release`). |
-| `--framework <tfm>` | `-f` | *(auto)* | Target framework (e.g. `net8.0`). Required for multi-target projects. |
+| `--project <path>` | `-p` | *(current directory)* | Path to a `.csproj` or a directory containing exactly one `.csproj`. |
+| `--configuration <name>` | `-c` | `Debug` | Build configuration. |
+| `--framework <tfm>` | `-f` | *(auto)* | Desktop target framework; required when the project has multiple desktop targets. |
 
 **Examples**
-```
+
+```sh
 gondwana run
 gondwana run -p ./src/MyGame
 gondwana run -c Release
 gondwana run -f net8.0
 ```
 
-Equivalent to `dotnet run --project <path> -c <configuration>`.
-
 ---
 
 ### `gondwana run blazor`
 
-Builds and runs the Blazor WebAssembly project in the browser.
+Builds and runs the Blazor WebAssembly/WebGL project, then opens its development-server URL in the browser.
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(current directory)* | Path to the `.csproj` or its parent directory. |
-| `--configuration <name>` | `-c` | `Debug` | Build configuration (`Debug`, `Release`). |
-| `--skip-workload` | | `false` | Skip `dotnet workload install wasm-tools`. |
+| `--project <path>` | `-p` | *(current directory)* | Path to a `.csproj` or a directory containing exactly one `.csproj`. |
+| `--configuration <name>` | `-c` | `Debug` | Build configuration. |
+| `--framework <tfm>` | `-f` | *(auto)* | Browser target framework; auto-detected when only one browser target exists. |
+| `--skip-workload` | | `false` | Skip checking/installing the `wasm-tools` workload. |
 
 **Examples**
-```
+
+```sh
 gondwana run blazor
 gondwana run blazor -p ./src/MyGame
-gondwana run blazor --skip-workload
-gondwana run blazor --skip-workload -c Release
+gondwana run blazor -f net8.0-browser --skip-workload
 ```
-
-Equivalent to `dotnet run --project <path> -c <configuration>`. The Blazor dev server starts automatically and opens the game in the browser at the address printed to the console.
 
 ---
 
@@ -320,85 +505,82 @@ Equivalent to `dotnet run --project <path> -c <configuration>`. The Blazor dev s
 
 | Subcommand | Description |
 |---|---|
-| *(default)* | Publish the desktop build of the current project. |
-| `desktop` | Publish the desktop build of the current project. |
-| `blazor` | Publish the current Blazor WebAssembly project for browser deployment. |
-| `itch` | Package a browser/WASM AppBundle as an itch.io-ready zip. |
+| *(default)* | Publish the desktop target. |
+| `blazor` | Publish a Blazor WebAssembly/WebGL project for browser deployment. |
+| `itch` | Package published browser output as an itch.io-ready zip. |
 
-### `gondwana publish` / `gondwana publish desktop` (desktop default)
-
-Publishes the desktop build of the project in the current directory.
+### `gondwana publish` (desktop default)
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(current directory)* | Path to the `.csproj` or its parent directory. |
-| `--configuration <name>` | `-c` | `Release` | Build configuration (`Release`, `Debug`). |
-| `--framework <tfm>` | `-f` | *(auto)* | Desktop target framework to publish. Required only when multiple non-browser target frameworks exist. |
+| `--project <path>` | `-p` | *(current directory)* | Path to a `.csproj` or a directory containing exactly one `.csproj`. |
+| `--configuration <name>` | `-c` | `Release` | Build configuration. |
+| `--framework <tfm>` | `-f` | *(auto)* | Desktop target framework; required when more than one non-browser target exists. |
 | `--runtime <rid>` | `-r` | *(none)* | Runtime identifier such as `win-x64`, `linux-x64`, or `osx-arm64`. |
 | `--output <path>` | `-o` | *(dotnet default)* | Publish output directory. |
-| `--self-contained` | | `false` | Publish as self-contained. |
-| `--publish-single-file` | | `false` | Publish as a single-file executable. |
-
-Equivalent to `dotnet publish <path> -c <configuration> -f <framework>` with optional `-r <rid>`, `-o <path>`, `--self-contained`, and `/p:PublishSingleFile=true`.
+| `--self-contained` | | `false` | Include the .NET runtime. |
+| `--publish-single-file` | | `false` | Produce a single-file executable. |
 
 **Examples**
-```
+
+```sh
 gondwana publish
 gondwana publish -p ./src/MyGame
-gondwana publish -r win-x64
-gondwana publish -f net8.0 --self-contained
+gondwana publish -r win-x64 --self-contained
 gondwana publish -r win-x64 --self-contained --publish-single-file
 ```
 
-On success, the command prints the publish output directory as a plain line when it can be located.
+On success, the output directory is printed as a plain line when it can be located.
 
 ---
 
 ### `gondwana publish blazor`
 
-Installs the `wasm-tools` .NET workload (unless `--skip-workload`) then runs
-`dotnet publish -c Release` and reports the published wwwroot path.
+Checks/installs `wasm-tools`, publishes the selected browser target, optionally rewrites the published `<base href>`, and prints the resulting `publish/wwwroot` path.
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(current directory)* | Path to the `.csproj` or its parent directory. |
-| `--configuration <name>` | `-c` | `Release` | Build configuration (`Release`, `Debug`). |
-| `--skip-workload` | | `false` | Skip `dotnet workload install wasm-tools`. |
+| `--project <path>` | `-p` | *(current directory)* | Path to a `.csproj` or a directory containing exactly one `.csproj`. |
+| `--configuration <name>` | `-c` | `Release` | Build configuration. |
+| `--framework <tfm>` | `-f` | *(auto)* | Browser target framework; auto-detected when only one browser target exists. |
+| `--base-href <path>` | | *(unchanged)* | Override `<base href>` for subdirectory/static hosting, such as `/games/mygame/` or `./`. |
+| `--skip-workload` | | `false` | Skip checking/installing `wasm-tools`. |
 
 **Examples**
-```
+
+```sh
 gondwana publish blazor
 gondwana publish blazor -p ./src/MyGame
-gondwana publish blazor --skip-workload -c Debug
+gondwana publish blazor --base-href /games/mygame/
+gondwana publish blazor -f net8.0-browser --skip-workload
 ```
 
-On success, the command prints the AppBundle path as a plain line (`bin/<Configuration>/net8.0-browser/browser-wasm/AppBundle/`). If publish succeeds but the output cannot be located, a warning is printed.
-
-For packaging or deployment, see also `gondwana publish itch`, `gondwana deploy`, and `gondwana deploy itch`.
+The normal output is `bin/<Configuration>/<framework>/publish/wwwroot/` (with an additional runtime directory when applicable).
 
 ---
 
 ### `gondwana publish itch`
 
-Publishes the project for `net8.0-browser` (unless `--skip-build`) and packages the AppBundle contents into an itch.io-ready zip with `index.html` at the zip root.
+Publishes the browser target unless `--skip-build` is used, then creates a zip whose root contains `index.html`.
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(current directory)* | Path to the `.csproj` or its parent directory. |
-| `--configuration <name>` | `-c` | `Release` | Build configuration (`Release`, `Debug`). |
-| `--output <path>` | `-o` | `bin/<Configuration>/net8.0-browser/browser-wasm/<ProjectName>-itch.zip` | Output zip path. |
-| `--skip-build` | | `false` | Skip the dotnet publish step and package an existing AppBundle. |
-| `--skip-workload` | | `false` | Skip `dotnet workload install wasm-tools`. |
+| `--project <path>` | `-p` | *(current directory)* | Path to a `.csproj` or a directory containing exactly one `.csproj`. |
+| `--configuration <name>` | `-c` | `Release` | Build configuration. |
+| `--framework <tfm>` | `-f` | *(auto)* | Browser target framework. |
+| `--output <path>` | `-o` | `<publish-parent>/<ProjectName>-itch.zip` | Output zip path. |
+| `--base-href <path>` | | *(unchanged)* | Override the packaged `<base href>`, commonly `./` for portable static hosting. |
+| `--skip-build` | | `false` | Package existing published output without running `dotnet publish`. |
+| `--skip-workload` | | `false` | Skip checking/installing `wasm-tools` during publish. |
 
 **Examples**
-```
+
+```sh
 gondwana publish itch
 gondwana publish itch -p ./src/MyGame
-gondwana publish itch --skip-build
-gondwana publish itch -o ./artifacts/MyGame-itch.zip
+gondwana publish itch --base-href ./
+gondwana publish itch --skip-build -o ./artifacts/MyGame-itch.zip
 ```
-
-On success, the command prints the zip path as a plain line.
 
 ---
 
@@ -406,77 +588,103 @@ On success, the command prints the zip path as a plain line.
 
 | Subcommand | Description |
 |---|---|
-| *(default)* | Deploy a Blazor WebAssembly publish output to a static web host. |
-| `blazor` | Deploy a Blazor WebAssembly publish output to a static web host. |
-| `itch` | Deploy a browser/WASM build to itch.io via `butler`. |
+| *(default)* | Deploy a Blazor WebAssembly/WebGL build to a local or remote static web root. |
+| `blazor` | Explicit form of the default browser deployment command. |
+| `itch` | Publish/package and upload a browser build to itch.io with `butler`. |
 
 ### `gondwana deploy` / `gondwana deploy blazor` (default)
 
-Deploys the project for browser/WASM to a static web host.
+| Option | Short | Default | Description |
+|---|---|---|---|
+| `--project <path>` | `-p` | *(current directory)* | Path to a `.csproj` or a directory containing exactly one `.csproj`. |
+| `--configuration <name>` | `-c` | `Release` | Build configuration. |
+| `--framework <tfm>` | `-f` | *(auto)* | Browser target framework. |
+| `--base-href <path>` | | *(unchanged)* | Override the deployed `<base href>` for the public URL path. |
+| `--web-root <path>` | | *(none)* | Local destination for the published `wwwroot` contents. |
+| `--remote-host <user@host>` | | *(none)* | SSH target, used with `--remote-path`. |
+| `--remote-path <path>` | | *(none)* | Remote destination, used with `--remote-host`. |
+| `--skip-build` | | `false` | Deploy existing published output without publishing first. |
+| `--skip-workload` | | `false` | Skip checking/installing `wasm-tools` during publish. |
+| `--no-mirror` | | `false` | Copy/update without deleting stale destination files. |
+
+Specify either `--web-root` or `--remote-host` plus `--remote-path`, not both. Local deployment mirrors the destination by default; remote deployment uses `rsync -avz --delete`. `--no-mirror` suppresses stale-file deletion.
+
+**Examples**
+
+```sh
+gondwana deploy --web-root ./dist/MyGame
+gondwana deploy -p ./src/MyGame --web-root ./dist/MyGame --base-href /games/mygame/
+gondwana deploy blazor --remote-host deploy@example.com --remote-path /var/www/html/mygame
+gondwana deploy --skip-build --web-root ./dist/MyGame --no-mirror
+```
+
+The default single-threaded Gondwana browser/WebGL path does **not** require COOP/COEP isolation headers. Those headers are needed only if the application explicitly enables .NET WASM multithreading. Production hosting should use HTTPS.
+
+---
+
+### `gondwana deploy itch`
+
+Publishes/packages the selected browser target unless `--skip-build` is used, then uploads it through `butler`.
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(current directory)* | Path to the `.csproj` or its parent directory. |
-| `--configuration <name>` | `-c` | `Release` | Build configuration (`Release`, `Debug`). |
-| `--web-root <path>` | | *(none)* | Local destination directory for the publish wwwroot contents. |
-| `--remote-host <user@host>` | | *(none)* | SSH remote, used with `--remote-path`. |
-| `--remote-path <path>` | | *(none)* | Remote destination path, used with `--remote-host`. |
-| `--skip-build` | | `false` | Skip the dotnet publish step and deploy an existing publish output. |
-| `--skip-workload` | | `false` | Skip `dotnet workload install wasm-tools`. |
-| `--no-mirror` | | `false` | Do not remove stale files from the destination (no mirroring). By default the destination is mirrored (stale files are deleted). |
-Specify either `--web-root` or `--remote-host` + `--remote-path`, not both.
+| `--project <path>` | `-p` | *(current directory)* | Path to a `.csproj` or a directory containing exactly one `.csproj`. |
+| `--itch-game <user/game>` | | *(required)* | Existing itch.io game slug. |
+| `--itch-channel <name>` | | `html5` | itch.io channel name. |
+| `--configuration <name>` | `-c` | `Release` | Build configuration. |
+| `--framework <tfm>` | `-f` | *(auto)* | Browser target framework. |
+| `--base-href <path>` | | *(unchanged)* | Override the packaged `<base href>`; no itch-specific value is assumed. |
+| `--skip-build` | | `false` | Upload existing published output without publishing first. |
+| `--skip-workload` | | `false` | Skip checking/installing `wasm-tools` during publish. |
+
+Prerequisites: `butler` on `PATH`, `butler login` completed, and the itch.io game already created.
 
 **Examples**
-```
-gondwana deploy --web-root ./dist/MyGame
-gondwana deploy -p ./src/MyGame --web-root ./dist/MyGame
-gondwana deploy blazor --remote-host deploy@example.com --remote-path /var/www/html/mygame
-gondwana deploy --skip-build --web-root ./dist/MyGame
-gondwana deploy --web-root ./dist/MyGame --no-mirror
+
+```sh
+gondwana deploy itch --itch-game user/mygame
+gondwana deploy itch -p ./src/MyGame --itch-game user/mygame
+gondwana deploy itch --itch-game user/mygame --itch-channel html5-beta --base-href ./
+gondwana deploy itch --skip-build --itch-game user/mygame
 ```
 
-Remote deployment uses `rsync -avz --delete` (requires `rsync` on `PATH`). Pass `--no-mirror` to omit `--delete`.
+On success, the game URL is printed as a plain line.
 
-After a successful deployment, the command reminds you of the HTTP headers your server must send on every response for .NET WASM threading (`SharedArrayBuffer`) to work:
+---
+
+## 📜 `gondwana serve`
+
+Serves an existing published browser build locally. It never publishes automatically; use `gondwana publish blazor` first.
+
+| Option | Short | Default | Description |
+|---|---|---|---|
+| `--project <path>` | `-p` | *(current directory)* | Project used to locate its published `wwwroot`. |
+| `--port <number>` | | `5000` | Localhost port. |
+| `--no-open` | | `false` | Do not open the browser automatically. |
+| `--configuration <name>` | `-c` | `Release` | Published build configuration to locate. |
+| `--framework <tfm>` | `-f` | *(auto)* | Browser framework; useful for a multi-target project. |
+| `--root <path>` | | *(auto)* | Serve a custom published `wwwroot` containing `index.html`. |
+
+The built-in .NET HTTP server listens on localhost, supports `GET` and `HEAD`, serves WASM with the correct MIME type, and sends these isolation headers:
 
 ```text
 Cross-Origin-Opener-Policy:   same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-The site must also be served over HTTPS.
-
-On success, the command prints the deploy destination as a plain line: the absolute local path when using `--web-root`, or `user@host:/remote/path/` when using `--remote-host`/`--remote-path`.
-
----
-
-### `gondwana deploy itch`
-
-Publishes the project for `net8.0-browser` (unless `--skip-build`), packages the AppBundle, and uploads it to itch.io using `butler`.
-
-| Option | Short | Default | Description |
-|---|---|---|---|
-| `--project <path>` | `-p` | *(current directory)* | Path to the `.csproj` or its parent directory. |
-| `--itch-game <user/game>` | | *(required)* | The itch.io game slug. |
-| `--itch-channel <name>` | | `html5` | The itch.io release channel name. |
-| `--configuration <name>` | `-c` | `Release` | Build configuration (`Release`, `Debug`). |
-| `--skip-build` | | `false` | Skip the dotnet publish step and deploy an existing AppBundle. |
-| `--skip-workload` | | `false` | Skip `dotnet workload install wasm-tools`. |
+It supports local absolute base-href subpaths and requires no Node or Python installation. It serves uncompressed files and does not provide production compression negotiation, SPA fallback, HTTPS, or remote hosting. Files are indexed at startup; restart `serve` after publishing files with new names.
 
 **Examples**
-```
-gondwana deploy itch --itch-game user/mygame
-gondwana deploy itch -p ./src/MyGame --itch-game user/mygame
-gondwana deploy itch --itch-game user/mygame --itch-channel html5-beta
-gondwana deploy itch --skip-build --itch-game user/mygame
+
+```sh
+gondwana publish blazor
+gondwana serve
+gondwana serve --project ./src/MyGame --port 5001 --no-open
+gondwana serve -c Release -f net8.0-browser
+gondwana serve --root ./artifacts/publish/wwwroot --no-open
 ```
 
-Prerequisites:
-- `butler` on `PATH`
-- `butler login` already completed
-- the itch.io game already exists
-
-On success, the command prints the game URL as a plain line (e.g. `https://user.itch.io/game`).
+Use `gondwana run blazor` for the development server instead.
 
 ---
 
@@ -484,34 +692,34 @@ On success, the command prints the game URL as a plain line (e.g. `https://user.
 
 | Subcommand | Description |
 |---|---|
-| `install` | Install `Gondwana.Templates`, or check for updates if already installed. |
+| `install` | Install `Gondwana.Templates`, or check for updates when already installed. |
 | `update` | Check installed Gondwana templates for updates without downgrading newer local versions. |
 | `list` | List installed Gondwana templates. |
 
 ### `gondwana templates install`
 
-Installs `Gondwana.Templates` from NuGet when it is missing. If it is already installed, this command checks for template updates instead so a newer local package is retained. *No arguments or options.*
+Installs `Gondwana.Templates` from NuGet when missing. When already installed, checks for updates instead so a newer local package is retained. *No arguments or options.*
 
 ### `gondwana templates update`
 
-Runs `dotnet new update`. This checks installed template packages for updates without downgrading a newer already-installed local `Gondwana.Templates` package. *No arguments or options.*
+Runs `dotnet new update`. *No arguments or options.*
 
 ### `gondwana templates list`
 
-Runs `dotnet new list gondwana` and prints matching templates. *No arguments or options.*
+Runs `dotnet new list gondwana`. *No arguments or options.*
 
 ---
 
 ## Asset type-map JSON format
 
-The `--type-map` flag is **optional**. When omitted, `assets pack` (and `pack`) resolve the type config in this order, falling back to built-in defaults if nothing is found:
+The `--type-map` option is optional. When omitted, `assets pack` and the top-level `pack` alias resolve their type configuration in this order:
 
-1. The path given to `--type-map <file>`
+1. The path passed to `--type-map <file>`
 2. `gondwana-asset-types.json` in the current working directory
-3. `gondwana-asset-types.json` next to the `gondwana` executable
-4. **Built-in defaults** — no config file required
+3. `gondwana-asset-types.json` beside the `gondwana` executable
+4. Built-in defaults
 
-Drop a `gondwana-asset-types.json` in the project directory (or pass `--type-map`) to customise extension → type mappings for `assets pack`.
+Example `gondwana-asset-types.json`:
 
 ```json
 {
@@ -524,9 +732,10 @@ Drop a `gondwana-asset-types.json` in the project directory (or pass `--type-map
 }
 ```
 
-Valid type names match the `AssetTypes` enum: `Image`, `Audio`, `Video`, `Font`, `Cursor`, `Svg`, `Misc`.
+Valid type names match the `AssetTypes` enum: `Image`, `Audio`, `Video`, `Font`, `Cursor`, `Svg`, and `Misc`.
 
 ---
 
 ## Where to read next
+
 - [Gondwana.CLI README](https://github.com/Isthimius/Gondwana/tree/master/Tooling/Gondwana.Cli)
