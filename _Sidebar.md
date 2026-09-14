@@ -7,8 +7,9 @@
 - [[Gondwana Engine Lifecycle]]
 - [[Gondwana CLI Cheatsheet]]
 
-<details open>
+<details>
 <summary><strong>Core Concepts</strong></summary>
+
 - [[Assets Files]]
 - [[Tilesheets]]
   - [[.gts Files|GTS-Files]]
@@ -25,9 +26,12 @@
   - [[Direct Lighting and Darkness]]
 - [[Game State Files]]
 - [[Logging]]
+
 </details>
 
-### Systems
+<details>
+<summary><strong>Systems</strong></summary>
+
 - [[Movement and Controllers]]
   - [[Moving Sprites and Direct Drawings]]
 - [[Input Handling]]
@@ -42,7 +46,11 @@
 - [[Engine Configuration]]
   - [[Configuration Settings]]
 
-### Rendering
+</details>
+
+<details>
+<summary><strong>Rendering</strong></summary>
+
 - [[Backbuffers]]
   - [[Refresh Queues]]
   - [[Dirty Rectangles]]
@@ -50,7 +58,11 @@
   - [[GL Rendering Path]]
   - [[Bitmap Rendering Path]]
 
-### Widgets
+</details>
+
+<details>
+<summary><strong>Widgets</strong></summary>
+
 - [[Widgets Overview]]
 - [[Creating Your Own Custom Widget]]
 - Controls
@@ -80,7 +92,11 @@
   - [[SplashScreen|Widgets---SplashScreen]]
   - [[ToastWidget|Widgets---ToastWidget]]
 
-### Advanced Topics
+</details>
+
+<details>
+<summary><strong>Advanced Topics</strong></summary>
+
 - [[Serialization and EngineState]]
 - [[Understanding Skia Rendering in Gondwana]]
 - [[Custom Platform Adapters and Render Surfaces]]
@@ -90,6 +106,8 @@
 - [[GitHub Automation and Workflows]]
 - [[Tooling Scripts]]
 - [[Using Gondwana with ChatGPT and Codex]]
+
+</details>
 
 ### Reference
 - [API Reference (Doxygen)](https://isthimius.github.io/Gondwana/)
