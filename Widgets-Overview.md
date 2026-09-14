@@ -114,9 +114,7 @@ Not every widget is interactive. Display-oriented widgets such as labels, progre
 
 # Available Widgets
 
-The following pages cover the current non-menu widgets available in `Gondwana.Widgets`.
-
-The menu subsystem is also part of `Gondwana.Widgets`, but `MenuItem` and related menu types are intentionally excluded from this index.
+The following pages cover the current widgets available in `Gondwana.Widgets`.
 
 ## Controls
 
