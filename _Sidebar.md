@@ -63,11 +63,20 @@
   - [[RadioButtonWidget|Widgets---RadioButtonWidget]]
   - [[TextBoxWidget|Widgets---TextBoxWidget]]
 - Dialogs
+  - [[AboutBox|Widgets---AboutBox]]
+  - [[DialogBox|Widgets---DialogBox]] — base class for custom dialogs
 - Dialogue
+  - [[ConversationBox|Widgets---ConversationBox]]
 - Hud
+  - [[HealthBarWidget|Widgets---HealthBarWidget]]
+  - [[NameTagWidget|Widgets---NameTagWidget]]
 - Layout
+  - [[StackPanelWidget|Widgets---StackPanelWidget]]
 - Menus
 - Overlays
+  - [[PopupWidget|Widgets---PopupWidget]]
+  - [[SplashScreen|Widgets---SplashScreen]]
+  - [[ToastWidget|Widgets---ToastWidget]]
 
 ### Advanced Topics
 - [[Serialization and EngineState]]
