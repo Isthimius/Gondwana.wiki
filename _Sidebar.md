@@ -22,8 +22,6 @@
   - [[Particles]]
   - [[ImageInstanceLayer]]
   - [[Direct Lighting and Darkness]]
-  - [[Widgets]]
-    - [[Creating Your Own Custom Widget]]
 - [[Game State Files]]
 - [[Logging]]
 
@@ -50,7 +48,9 @@
   - [[GL Rendering Path]]
   - [[Bitmap Rendering Path]]
 
-### [[Widgets]]
+### Widgets
+- [[Widgets Overview]]
+- [[Creating Your Own Custom Widget]]
 - Controls
   - [[ButtonWidget|Widgets---ButtonWidget]]
   - [[CheckBoxWidget|Widgets---CheckBoxWidget]]
