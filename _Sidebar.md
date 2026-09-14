@@ -7,7 +7,8 @@
 - [[Gondwana Engine Lifecycle]]
 - [[Gondwana CLI Cheatsheet]]
 
-### Core Concepts
+<details open>
+<summary><strong>Core Concepts</strong></summary>
 - [[Assets Files]]
 - [[Tilesheets]]
   - [[.gts Files|GTS-Files]]
@@ -24,6 +25,7 @@
   - [[Direct Lighting and Darkness]]
 - [[Game State Files]]
 - [[Logging]]
+</details>
 
 ### Systems
 - [[Movement and Controllers]]
