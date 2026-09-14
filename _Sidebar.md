@@ -67,7 +67,7 @@
 - [[Creating Your Own Custom Widget]]
 
 - <details>
-<summary>Controls</summary>
+  <summary>Controls</summary>
 
   - [[ButtonWidget|Widgets---ButtonWidget]]
   - [[CheckBoxWidget|Widgets---CheckBoxWidget]]
@@ -80,23 +80,51 @@
   - [[RadioButtonWidget|Widgets---RadioButtonWidget]]
   - [[TextBoxWidget|Widgets---TextBoxWidget]]
 
-</details>
+  </details>
 
-- Dialogs
+- <details>
+  <summary>Dialogs</summary>
+
   - [[AboutBox|Widgets---AboutBox]]
   - [[DialogBox|Widgets---DialogBox]] — base class for custom dialogs
-- Dialogue
+
+  </details>
+
+- <details>
+  <summary>Dialogue</summary>
+
   - [[ConversationBox|Widgets---ConversationBox]]
-- Hud
+
+  </details>
+
+- <details>
+  <summary>Hud</summary>
+
   - [[HealthBarWidget|Widgets---HealthBarWidget]]
   - [[NameTagWidget|Widgets---NameTagWidget]]
-- Layout
+
+  </details>
+
+- <details>
+  <summary>Layout</summary>
+
   - [[StackPanelWidget|Widgets---StackPanelWidget]]
-- Menus
-- Overlays
+
+  </details>
+
+- <details>
+  <summary>Menus</summary>
+
+  </details>
+
+- <details>
+  <summary>Overlays</summary>
+
   - [[PopupWidget|Widgets---PopupWidget]]
   - [[SplashScreen|Widgets---SplashScreen]]
   - [[ToastWidget|Widgets---ToastWidget]]
+
+  </details>
 
 </details>
 
