@@ -1,5 +1,3 @@
-# Widgets
-
 Widgets are Gondwana’s system for **interactive, reusable interface elements built on top of DirectDrawing**.
 
 They are intended for interface elements rendered inside the game itself rather than platform-native UI. This includes things like:
