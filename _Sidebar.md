@@ -66,7 +66,7 @@
 - [[Widgets Overview]]
 - [[Creating Your Own Custom Widget]]
 
-<details>
+- <details>
 <summary>Controls</summary>
 
   - [[ButtonWidget|Widgets---ButtonWidget]]
