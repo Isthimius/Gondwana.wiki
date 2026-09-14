@@ -66,7 +66,7 @@
 - [[Widgets Overview]]
 - [[Creating Your Own Custom Widget]]
 
-<sup>&nbsp;</sup>
+
 - <details>
   <summary><strong>Controls</strong></summary>
 
