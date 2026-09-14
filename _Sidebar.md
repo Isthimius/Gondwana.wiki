@@ -65,7 +65,10 @@
 
 - [[Widgets Overview]]
 - [[Creating Your Own Custom Widget]]
-- Controls
+
+<details>
+<summary>Controls</summary>
+
   - [[ButtonWidget|Widgets---ButtonWidget]]
   - [[CheckBoxWidget|Widgets---CheckBoxWidget]]
   - [[ComboBoxWidget|Widgets---ComboBoxWidget]]
@@ -76,6 +79,9 @@
   - [[ProgressBarWidget|Widgets---ProgressBarWidget]]
   - [[RadioButtonWidget|Widgets---RadioButtonWidget]]
   - [[TextBoxWidget|Widgets---TextBoxWidget]]
+
+</details>
+
 - Dialogs
   - [[AboutBox|Widgets---AboutBox]]
   - [[DialogBox|Widgets---DialogBox]] — base class for custom dialogs
