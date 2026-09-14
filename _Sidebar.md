@@ -64,6 +64,7 @@
 <summary><strong>Widgets</strong></summary>
 
 - [[Widgets Overview]]
+- [[Creating Your Own Custom Widget]]
 
 - <details>
   <summary><strong>Controls</strong></summary>
@@ -124,8 +125,6 @@
   - [[ToastWidget|Widgets---ToastWidget]]
 
   </details>
-
-- [[Creating Your Own Custom Widget]]
 
 </details>
 
